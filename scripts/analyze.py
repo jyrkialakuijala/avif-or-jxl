@@ -81,6 +81,53 @@ def bootstrap_ci(ratios, rng):
     return [float(math.exp(lo)), float(math.exp(hi))]
 
 
+def paired_stats(ratios, jxl_bpp, rng):
+    """Tests on per-image log ratios (paired by image). TOST = two one-sided t-tests for
+    equivalence within +-margin in bytes."""
+    from scipy import stats
+    l = np.log(ratios)
+    n = len(l)
+    out = {"median_ratio": float(np.median(ratios))}
+    if n < 3:
+        return out
+    t = stats.ttest_1samp(l, 0.0)
+    out["t_p"] = float(t.pvalue)
+    out["wilcoxon_p"] = float(stats.wilcoxon(l).pvalue)
+    k = int((l > 0).sum())
+    out["sign_p"] = float(stats.binomtest(k, int((l != 0).sum()), 0.5).pvalue)
+    se = l.std(ddof=1) / math.sqrt(n)
+    for m in (0.05, 0.10):
+        lo, hi = math.log(1 / (1 + m)), math.log(1 + m)
+        p_lo = 1 - stats.t.cdf((l.mean() - lo) / se, n - 1)
+        p_hi = stats.t.cdf((l.mean() - hi) / se, n - 1)
+        out[f"tost{int(m*100)}_p"] = float(max(p_lo, p_hi))
+    rho = stats.spearmanr(l, np.log(jxl_bpp))
+    out["spearman_logratio_logbpp"] = [float(rho.statistic), float(rho.pvalue)]
+    return out
+
+
+def total_ci(avif, jxl, rng):
+    n = len(avif)
+    if n < 2:
+        return [float("nan"), float("nan")]
+    a, j = np.array(avif), np.array(jxl)
+    vals = np.empty(BOOTSTRAP)
+    for b in range(BOOTSTRAP):
+        idx = [rng.below(n) for _ in range(n)]
+        vals[b] = a[idx].sum() / j[idx].sum()
+    lo, hi = np.percentile(vals, [2.5, 97.5])
+    return [float(lo), float(hi)]
+
+
+def holm(pvals):
+    order = sorted(range(len(pvals)), key=lambda i: pvals[i])
+    adj, running = [0.0] * len(pvals), 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (len(pvals) - rank) * pvals[i]))
+        adj[i] = running
+    return adj
+
+
 def main():
     rd = [json.loads(l) for l in (ROOT / "results/rd_hdr.jsonl").read_text().splitlines()]
     anchor = [json.loads(l) for l in (ROOT / "results/jpeg_anchor.jsonl").read_text().splitlines()]
@@ -142,6 +189,12 @@ def main():
                     else:
                         neither += 1
                 both = [i for i in images if per_image[i]["jxl_bpp"] and per_image[i]["avif_bpp"]]
+                extra = paired_stats(np.array(ratios), np.array([per_image[i]["jxl_bpp"] for i in both]), rng)
+                extra["total_ci95"] = total_ci([per_image[i]["avif_bpp"] for i in both],
+                                               [per_image[i]["jxl_bpp"] for i in both], rng)
+                # Images where only JXL reaches the target are dropped from the ratio, so the AVIF
+                # penalty is then a lower bound.
+                extra["avif_penalty_is_lower_bound"] = jxl_only > 0
                 comparisons.append({
                     "pair": label, "jxl": cj, "avif": ca, "metric": m, "tier": t,
                     "target": targets[m][t], "n": len(ratios),
@@ -152,10 +205,22 @@ def main():
                     "worst_for_jxl": float(min(ratios)) if ratios else None,
                     "worst_for_avif": float(max(ratios)) if ratios else None,
                     "only_jxl_reaches": jxl_only, "only_avif_reaches": avif_only, "neither_reaches": neither,
+                    # Storage view: total bytes over the images both reach (big images dominate).
+                    "avif_over_jxl_total": (sum(per_image[i]["avif_bpp"] for i in both)
+                                            / sum(per_image[i]["jxl_bpp"] for i in both)) if both else None,
                     "jxl_geomean_bpp": geomean([per_image[i]["jxl_bpp"] for i in both]),
                     "avif_geomean_bpp": geomean([per_image[i]["avif_bpp"] for i in both]),
                     "per_image": per_image,
+                    **extra,
                 })
+    # Multiplicity: Holm over every reported test, and over the primary family
+    # (default speeds, both metrics, four tiers) declared in the report.
+    ps = [c.get("t_p", 1.0) for c in comparisons]
+    for c, a in zip(comparisons, holm(ps)):
+        c["t_p_holm_all"] = a
+    prim = [c for c in comparisons if (c["jxl"], c["avif"]) == ("jxl-e7", "avif-s6")]
+    for c, a in zip(prim, holm([c.get("t_p", 1.0) for c in prim])):
+        c["t_p_holm_primary"] = a
 
     # ---- aggregate RD curves: geomean bpp over images to reach each metric level ----
     levels = {"ssim2": list(np.round(np.arange(70, 93.01, 0.5), 2)),

@@ -1,51 +1,194 @@
 # avif-or-jxl
 
-A reproducible benchmark of **JPEG XL vs AVIF for high-quality HDR images** (quality 85–100,
-10+ bits, BT.2100 PQ), measuring compression with **butteraugli 3-norm** and **ssimulacra2**,
-practical **encode/decode times**, and whether **very large images (8192×4096)** suffer from
-seams or other global artefacts caused by each format's internal tiling.
+A reproducible comparison of **JPEG XL** and **AVIF** for storing high-quality HDR images.
 
-The end product is a report with a recommendation at quality 85, 90, 95 and 98.
+The question this project tries to answer is a practical one: if you keep HDR photographs at
+high quality (roughly "JPEG quality 85" up to near-lossless), which of the two formats should
+you use? It looks at four things:
 
-> Status: work in progress. Results and the report will land in `report/`.
+1. **Compression**: how many bits each format needs to reach a given visual quality,
+   measured with butteraugli (3-norm) and ssimulacra2.
+2. **Speed**: encoding and decoding times at realistic settings, single- and multi-threaded.
+3. **Large images**: whether 8192×4096 images show seams or other artefacts caused by each
+   format's internal partitioning (AV1 tiles; JPEG XL groups).
+4. **A recommendation** at quality 85, 90, 95 and 98.
 
-## What "quality Q" means here
+Everything (codec builds, test images, measurements, analysis and the report) is produced by
+the scripts in this repository, so the results can be checked or redone with other settings.
 
-Nominal `-q` values are not comparable across encoders (`cjxl -q` maps to a butteraugli
-distance, `avifenc -q` to an AV1 quantizer table). So the tiers are anchored to the format
-that defined the convention: **"quality Q" = the median butteraugli 3-norm / ssimulacra2
-that libjpeg-turbo 4:4:4 at `-quality Q` reaches on SDR renditions of the same images**.
-For each HDR image and encoder setting we then find the bits each format needs to reach
-that target. Results for plain nominal `-q Q` are reported as well.
+## Status
 
-## Pipeline
-
-| Step | Script |
+| Part | State |
 |---|---|
-| Build pinned libjxl, libavif, aom, dav1d, nasm (no root needed) | `scripts/build_deps.sh`, `scripts/build_tools.sh` |
-| Download CC0 Poly Haven HDRIs and render PQ 16-bit PNGs (2048×1024 and 8192×4096) | `scripts/fetch_corpus.py` |
-| libjpeg-turbo quality anchor | `scripts/run_anchor.py` |
-| Rate-distortion sweep (all images × configs × q) | `scripts/run_rd.py` |
-| Tier analysis, bootstrap CIs | `scripts/analyze.py` |
-| 8192×4096 seam / tiling study | `scripts/run_large.py` |
-| Timing study (idle machine) | `scripts/run_timing.py` |
+| Rate-distortion sweep (24 images, 8 encoder configurations) | done |
+| Statistical review of the compression comparison | done |
+| 8192×4096 tiling study | running |
+| Timing study (idle machine) | pending |
+| Report (`report/index.html`) | in progress |
+
+The results below are preliminary. They will be updated when the remaining parts finish.
+
+## Method in brief
+
+### Test images
+
+24 HDR panoramas from [Poly Haven](https://polyhaven.com) (CC0), chosen by a fixed rule
+(the most-downloaded images in content buckets: urban, nature, indoor, night, sunset, overcast,
+clear skies, studio and others; see `scripts/select_polyhaven.py`). Each scene-linear EXR is
+rendered the same way:
+
+- exposure normalised so the log-average luminance sits at 18% of 203-nit diffuse white
+  (ITU-R BT.2408);
+- converted to Rec.2020 primaries, highlights rolled off to a 1000-nit peak with the
+  ITU-R BT.2390 EETF;
+- stored as a 16-bit PNG in BT.2100 PQ, with a `cICP` chunk.
+
+The main corpus is 2048×1024. Six of the images are also rendered at their native
+8192×4096 for the large-image study. The images are downloaded and checksum-verified,
+not redistributed.
+
+### Encoders and settings
+
+All codecs are built from source at pinned versions by `scripts/build_deps.sh`:
+libjxl v0.13.0, libavif v1.4.2, libaom v3.15.3, dav1d 1.5.5.
+
+| Configuration | Command line essentials |
+|---|---|
+| JPEG XL fast / default / slow | `cjxl -e 5`, `-e 7`, `-e 9` |
+| AVIF fast / default / slow | `avifenc -s 8`, `-s 6`, `-s 4`, 10-bit, 4:4:4, `--cicp 9/16/9` |
+| AVIF 12-bit | `avifenc -s 6 -d 12` |
+| AVIF tuned for ssimulacra2 | `avifenc -s 6 -a tune=ssimulacra2` |
+
+With these versions avifenc uses libaom's `tune=iq` (its perceptual mode for still images)
+by default. Each configuration is swept across about 20 quality settings.
+
+### What "quality Q" means here
+
+The `-q` options of the two encoders are on unrelated scales, so comparing `cjxl -q 90` with
+`avifenc -q 90` would mostly compare two arbitrary mappings. Instead, each quality level is
+anchored to libjpeg-turbo, which established the convention: **quality Q is the median
+butteraugli 3-norm and ssimulacra2 that libjpeg-turbo at `-quality Q` with 4:4:4 sampling
+reaches on SDR renditions of the same images.**
+
+| Quality | butteraugli 3-norm target | ssimulacra2 target |
+|---|---|---|
+| 85 | 1.129 | 80.8 |
+| 90 | 0.965 | 84.0 |
+| 95 | 0.732 | 88.4 |
+| 98 | 0.595 | 90.6 |
+
+For every image and configuration, the rate-distortion curve is interpolated to find the bits
+needed to reach each target. Results for plain nominal `-q` values are reported as well,
+since that is what users actually type.
+
+### Metrics
+
+Both metrics are the tools shipped with libjxl (`butteraugli_main`, `ssimulacra2`). For PQ
+input both work in absolute luminance (10000-nit PQ intensity target), so they account for
+how bright the content is meant to be.
+
+On this HDR material ssimulacra2 has a compressed top end: an invisible 14-bit
+requantisation already scores about 93.6, and no codec setting scores much above 94. It
+therefore distinguishes quality 95 from 98 poorly. Butteraugli degrades smoothly in that
+range, so it carries more weight for the high-quality levels.
+
+### Statistics
+
+The image is the unit of analysis. Comparisons are paired by image and summarised on the log
+scale of the size ratio (AVIF bytes ÷ JPEG XL bytes at equal quality). The report gives:
+
+- the per-image geometric mean, the median image and the total-bytes ratio, since they
+  answer different questions ("a typical image" vs. "total storage");
+- bootstrap 95% confidence intervals over images, a paired t-test and Wilcoxon test, and an
+  equivalence test (TOST) at ±5% and ±10%;
+- Holm-corrected p-values. The primary comparison, fixed in advance, is default speeds
+  (cjxl e7 vs avifenc s6), both metrics, four quality levels.
+
+Random resampling uses xoshiro256** seeded through splitmix64 (`src/rng.h`, with a bit-exact
+Python mirror in `bench/rng.py`), so every number is reproducible from the seed.
+
+## Preliminary results
+
+Default speeds, butteraugli-matched; ratio = AVIF bytes ÷ JPEG XL bytes for the same quality
+(above 1 means JPEG XL files are smaller):
+
+| Quality | Geometric mean [95% CI] | Median image | Total bytes [95% CI] | Holm-adjusted p |
+|---|---|---|---|---|
+| 85 | 1.03 [0.97–1.10] | 1.08 | 1.11 [1.05–1.17] | 0.53 |
+| 90 | 1.08 [1.02–1.14] | 1.12 | 1.13 [1.08–1.18] | 0.06 |
+| 95 | 1.24 [1.18–1.31] | 1.21 | 1.23 [1.16–1.31] | < 0.001 |
+| 98 | 1.64 [1.47–1.86] | 1.57 | 1.48 [1.34–1.67] | < 0.001 |
+
+How to read this:
+
+- **Quality 85**: the difference is small and not statistically significant per image, and
+  it depends on content. AVIF needs fewer bits on smooth, low-bitrate images (clear skies,
+  studio backdrops; up to about 25% fewer), while JPEG XL needs fewer on detailed ones
+  (foliage, noisy night skies, city scenes; 10–35% fewer). The ratio rises steadily with
+  image complexity (Spearman ρ = 0.64), with the crossover near 0.45 bpp. Because detailed
+  images dominate total storage, AVIF needs about 11% more bytes in total.
+- **Quality 90**: a modest JPEG XL advantage (about 8%), consistent with the trend but not
+  robust to correction for multiple comparisons.
+- **Quality 95 and 98**: JPEG XL needs clearly fewer bits on all or nearly all images.
+  At 98, 10-bit AVIF approaches its precision limit: its best setting (`-q 100`, about
+  7.2 bpp) reaches a butteraugli 3-norm of about 0.26, while JPEG XL reaches 0.17 at about
+  3.7 bpp.
+- **Slower presets narrow the gap.** cjxl e9 against avifenc s4 is level at 85 and 90,
+  and favours JPEG XL by about 14% at 95 and 35% at 98.
+- **12-bit AVIF** is level with JPEG XL up to quality 95 and about 14% larger at 98. It
+  needs AV1's Professional profile, which has narrower decoder support than 10-bit.
+
+Speed and large-image results will be added when those studies complete.
+
+## Possible sources of bias
+
+A comparison like this can tilt without anyone intending it. Known risks, and what is done
+about them:
+
+- **Metric provenance.** Butteraugli was developed alongside JPEG XL, and libjxl's encoder
+  is tuned with it. ssimulacra2 also comes from the JPEG XL ecosystem. On the other side,
+  libaom documents its default still-image mode `tune=iq` as "guided by the SSIMULACRA 2
+  metric and subjective quality checks", and also offers `tune=ssimulacra2` outright. Both metrics are reported, the metric-tuned AVIF mode is tested separately,
+  and conclusions that hold under only one metric are labelled as such.
+- **Quality anchor.** Defining quality levels via libjpeg-turbo on SDR renditions is a
+  choice. Other anchors would move the levels; the report shows how the ratio changes
+  continuously with the quality level, so no conclusion rests on a sharp boundary.
+- **Corpus.** All 24 images are equirectangular HDR panoramas from one source. The
+  quality-85 result in particular depends on how many smooth sky images the corpus contains.
+  Results may differ for other content (portraits, product photos, screen content) and for
+  ordinary camera framing.
+- **Settings.** Encoders are used close to their defaults. Expert tuning of either encoder
+  could change the results, which is why the fast, default and slow presets are all
+  reported.
+- **No human viewing study.** All quality judgements here are metric-based.
+
+Corrections, additional encoders or settings, and other test corpora are welcome.
+
+## Running it
+
+No root access is needed; everything is built under `third_party/`.
 
 ```sh
-scripts/build_deps.sh && scripts/build_tools.sh
-.venv/bin/python scripts/fetch_corpus.py
-.venv/bin/python scripts/run_anchor.py
-.venv/bin/python scripts/run_rd.py -j 30
-.venv/bin/python scripts/analyze.py
-.venv/bin/python scripts/run_large.py
+scripts/build_deps.sh && scripts/build_tools.sh   # pinned codecs, metrics, decode_bench
+.venv/bin/python scripts/fetch_corpus.py           # download + render the HDR corpus (~1.5 GB)
+.venv/bin/python scripts/run_anchor.py             # libjpeg-turbo quality anchor
+.venv/bin/python scripts/run_rd.py -j 30           # rate-distortion sweep (about 1 h on 32 threads)
+.venv/bin/python scripts/analyze.py                # tiers, statistics -> results/summary.json
+.venv/bin/python scripts/run_large.py              # 8192x4096 tiling study
+.venv/bin/python scripts/run_timing.py             # speed study (run on an idle machine)
+.venv/bin/python scripts/make_report.py            # report/index.html
+python3 tests/test_rng.py                          # RNG: Python mirror matches src/rng.h
 ```
 
-## Corpus
-
-24 HDR panoramas from [Poly Haven](https://polyhaven.com) (CC0), selected deterministically
-across content types (`corpus/polyhaven_manifest.json`, `scripts/select_polyhaven.py`).
-Scene-linear EXR → exposure normalised (log-average → 18% of 203-nit diffuse white) →
-Rec.2020 → ITU-R BT.2390 EETF roll-off to a 1000-nit peak → PQ, 16-bit PNG with a `cICP` chunk.
+| Path | Contents |
+|---|---|
+| `bench/` | PNG/cICP I/O, HDR rendering, codec and metric wrappers, RNG |
+| `scripts/` | the pipeline above |
+| `src/` | `rng.h`, `decode_bench.cc` (in-memory decode timing for both formats) |
+| `corpus/polyhaven_manifest.json` | image list with URLs and checksums |
+| `results/` | raw per-encode measurements (JSONL) and `summary.json` |
+| `report/` | the generated report |
 
 ## License
 
-BSD-3-Clause. Test images are CC0 (Poly Haven) and are downloaded, not redistributed.
+Code: BSD-3-Clause. Test images: CC0, from Poly Haven, downloaded rather than redistributed.
