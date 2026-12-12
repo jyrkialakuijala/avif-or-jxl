@@ -42,7 +42,8 @@ def body(ctx, R):
       "So each quality level is anchored to the encoder that created the convention: "
       "<b>“quality Q” is the median butteraugli 3-norm and ssimulacra2 that libjpeg-turbo with 4:4:4 sampling at "
       "<code>-quality Q</code> reaches on SDR renditions of the same 24 images</b>. Each HDR encoder setting is then "
-      "asked how many bits it needs, image by image, to reach that target.</p>")
+      "asked how many bits it needs, image by image, to reach that target. jpegli and WebP serve as alternative anchors "
+      "to show how much the choice of anchor matters.</p>")
     a(anchor_table(ctx, R))
     a("<p>The anchor agrees with ssimulacra2's own calibration notes (≈85 for libjpeg q90 4:4:4, ≈90 for q95). "
       "Butteraugli for the SDR anchor uses a 203-nit display, the same luminance as diffuse white in the HDR "
@@ -131,7 +132,8 @@ def anchor_sensitivity_table(ctx, R):
         return ""
     sets = [("libjpeg-turbo", s["comparisons"])] + [(k, v["comparisons"]) for k, v in sens.items()]
     h = ["<h3>Does the choice of anchor matter?</h3>"
-         "<p>The same comparison (default speeds) with “quality Q” defined by each anchor. "
+         "<p>The same comparison (default speeds) repeated with “quality Q” defined by jpegli and by WebP instead of "
+         "libjpeg-turbo. "
          "AVIF bytes ÷ JPEG XL bytes, geometric mean over images [95% CI].</p>"
          '<table><tr><th>quality defined by</th><th>metric</th>' + "".join(f"<th>q{t}</th>" for t in TIERS) + "</tr>"]
     for name, comps in sets:
@@ -142,6 +144,7 @@ def anchor_sensitivity_table(ctx, R):
                 cells.append(f"<td>{R.fmt_ratio(c)}</td>" if c and c["n"] else "<td>–</td>")
             h.append(f"<tr><td>{R.esc(ANCHOR_LABEL.get(name, name))}</td><td>{R.metric_name(m)}</td>{''.join(cells)}</tr>")
     h.append("</table>")
+    h.append(ctx.get("anchor_prose", ""))
     return "".join(h)
 
 
@@ -258,13 +261,17 @@ def speed_section(ctx, R):
         rs = by.get((size, th, c))
         return f"{med([r['dec_s'] for r in rs]) * 1000:.0f} ms" if rs else "–"
 
+    mem = defaultdict(list)
+    for r in ctx.get("memory", []):
+        mem[(r["size"], r["threads"], r["config"])].append(r["enc_rss_mib"])
+
     def rss(size, c):
-        rs = by.get((size, 16, c))
-        return f"{med([r['enc_rss_mib'] for r in rs]):.0f}" if rs else "–"
+        rs = mem.get((size, 16, c))
+        return f"{med(rs):.0f}" if rs else "–"
 
     h = ["<p>Idle 16-core AMD Ryzen 9 9950X3D (Zen 5), median over the six images and the four quality levels. "
          "Encoders are timed as command-line tools from an uncompressed PNG; decoders as libraries decoding from memory to "
-         "16-bit RGB (AVIF with dav1d, including YUV→RGB conversion).</p>",
+         "16-bit RGB (AVIF with dav1d, including YUV→RGB conversion). Peak memory is measured at q90.</p>",
          "<table><tr><th>setting</th><th>encode 2 MP<br>1 thread</th><th>encode 2 MP<br>16 threads</th>"
          "<th>encode 33 MP<br>16 threads</th><th>encode 33 MP<br>peak memory MiB</th>"
          "<th>decode 2 MP<br>1 thread</th><th>decode 33 MP<br>16 threads</th></tr>"]
@@ -413,8 +420,9 @@ def prose(ctx, R):
         "guided by ssimulacra2. Conclusions are drawn only where both metrics agree.",
         "ssimulacra2 compresses the near-transparent range on PQ content (an invisible 14-bit requantisation scores ≈93.6), "
         "so it separates q95 from q98 poorly.",
-        "Quality levels are anchored to libjpeg-turbo on SDR renditions. A different anchor would shift the levels; the ratio "
-        "changes smoothly with quality, so the shift moves numbers but not the direction of the conclusions.",
+        "Quality levels are anchored to libjpeg-turbo on SDR renditions. jpegli gives nearly the same levels and the same "
+        "conclusions; WebP's quality scale tops out lower, so its “q95” and “q98” are lower quality levels and the "
+        "ratios there are smaller (see “Does the choice of anchor matter?”).",
         f"Where AVIF cannot reach a target at all, the image is left out of the ratio, so the AVIF penalty is then a lower bound "
         f"(q98 ssimulacra2: {s['images'].__len__() - cs[98]['n']} image).",
         "The bootstrap intervals treat the quality targets as fixed, although the targets are estimated from the same images. "
@@ -424,8 +432,96 @@ def prose(ctx, R):
         "avifenc chooses AV1 tiling from the thread count by default, so its output (size and quality) depends slightly on "
         "how many threads it is given; JPEG XL output does not.",
     ]
+    p["anchor_prose"] = anchor_prose(ctx)
+    p["speed_prose"] = speed_prose(ctx)
     p.update(large_prose(ctx, R))
     return p
+
+
+def _equiv_q(anchor, m, value):
+    """libjpeg-turbo quality whose median metric equals value (linear interpolation on the anchor table)."""
+    rows = sorted(anchor, key=lambda r: r["q"])
+    for lo, hi in zip(rows, rows[1:]):
+        a, b = lo[m], hi[m]
+        if min(a, b) <= value <= max(a, b) and a != b:
+            return lo["q"] + (hi["q"] - lo["q"]) * (value - a) / (b - a)
+    return None
+
+
+def anchor_prose(ctx):
+    s = ctx["s"]
+    sens = s.get("anchor_sensitivity", {})
+    if "jpegli" not in sens or "webp" not in sens:
+        return ""
+
+    def g(comps, m, t):
+        return next(c for c in comps if c["jxl"] == "jxl-e7" and c["avif"] == "avif-s6" and c["metric"] == m and c["tier"] == t)
+    jl, wp = sens["jpegli"], sens["webp"]
+    wq = {t: _equiv_q(s["anchor"], "ba_p3", wp["targets"]["ba_p3"][str(t)]) for t in TIERS}
+    top = max(r["ssim2"] for r in wp["anchor"])
+    return (
+        "<ul>"
+        "<li><b>jpegli</b> lands on almost the same quality levels as libjpeg-turbo, and the conclusions do not change: "
+        "butteraugli ratios " + ", ".join(f"q{t} {g(jl['comparisons'], 'ba_p3', t)['avif_over_jxl_geomean']:.2f}×" for t in TIERS)
+        + f" (libjpeg-turbo: " + ", ".join(f"{g(s['comparisons'], 'ba_p3', t)['avif_over_jxl_geomean']:.2f}×" for t in TIERS) + ").</li>"
+        f"<li><b>WebP</b> (lossy, always 4:2:0) defines a different, lower scale. Its quality setting stops improving the "
+        f"image near the top (median ssimulacra2 never exceeds {top:.1f}), so WebP “q95” and “q98” correspond to "
+        f"libjpeg-turbo q{wq[95]:.0f} and q{wq[98]:.0f} by butteraugli. The JPEG XL advantage at those levels is "
+        "correspondingly smaller (" + ", ".join(f"q{t} {g(wp['comparisons'], 'ba_p3', t)['avif_over_jxl_geomean']:.2f}×" for t in TIERS)
+        + "), which is the same quality-dependent trend read off at lower qualities, not a different result.</li>"
+        "</ul>")
+
+
+def memory_bullet(ctx):
+    mem = defaultdict(list)
+    for r in ctx.get("memory", []):
+        mem[(r["size"], r["threads"], r["config"])].append(r["enc_rss_mib"])
+    need = [("8k", 16, c) for c in ("jxl-e7", "avif-s6", "avif-s4", "jxl-e9")] + [("2k", 16, "jxl-e7"), ("2k", 16, "avif-s6")]
+    if not all(k in mem for k in need):
+        return ""
+    M = lambda z, c: med(mem[(z, 16, c)])  # noqa: E731
+    return (f"<li><b>Memory:</b> at default settings a 33 MP encode peaks at {M('8k','jxl-e7'):.0f} MiB for JPEG XL and "
+            f"{M('8k','avif-s6'):.0f} MiB for AVIF ({M('2k','jxl-e7'):.0f} and {M('2k','avif-s6'):.0f} MiB at 2 MP). "
+            f"avifenc s4 needs {M('8k','avif-s4'):.0f} MiB; cjxl e9 is the outlier at {M('8k','jxl-e9') / 1024:.1f} GiB.</li>")
+
+
+def speed_prose(ctx):
+    tm = ctx["timing"]
+    if not tm:
+        return ""
+    by = defaultdict(list)
+    for r in tm:
+        by[(r["size"], r["threads"], r["config"])].append(r)
+    E = lambda z, t, c: med([r["enc_wall"] for r in by[(z, t, c)]])  # noqa: E731
+    D = lambda z, t, c: med([r["dec_s"] for r in by[(z, t, c)]]) * 1000  # noqa: E731
+    Y = lambda z, t, c: med([r["dec_yuv_s"] for r in by[(z, t, c)]]) * 1000  # noqa: E731
+    a1 = {(r["image"], r["tier"]): r["bytes"] for r in by[("8k", 1, "avif-s6")]}
+    a16 = {(r["image"], r["tier"]): r["bytes"] for r in by[("8k", 16, "avif-s6")]}
+    rat = [a16[k] / a1[k] - 1 for k in a1 if k in a16]
+    j1 = {(r["image"], r["tier"]): r["bytes"] for r in by[("8k", 1, "jxl-e7")]}
+    j16 = {(r["image"], r["tier"]): r["bytes"] for r in by[("8k", 16, "jxl-e7")]}
+    jx_same = all(j16.get(k) == v for k, v in j1.items())
+    return (
+        "<ul>"
+        f"<li><b>Encoding at default settings:</b> JPEG XL is faster on one thread (2 MP: {E('2k',1,'jxl-e7'):.2f} s vs "
+        f"{E('2k',1,'avif-s6'):.2f} s; 33 MP: {E('8k',1,'jxl-e7'):.1f} s vs {E('8k',1,'avif-s6'):.1f} s). With 16 threads "
+        f"the two are close ({E('8k',16,'jxl-e7'):.1f} s vs {E('8k',16,'avif-s6'):.1f} s at 33 MP). Times include reading the "
+        "PNG input, which is a noticeable part of the shortest encodes.</li>"
+        f"<li><b>Speed and compression trade off differently.</b> The fastest settings, cjxl e5 and avifenc s8, take similar "
+        f"time on one thread ({E('2k',1,'jxl-e5'):.2f} s vs {E('2k',1,'avif-s8'):.2f} s at 2 MP), and at that speed JPEG XL "
+        "has its largest compression lead (see the fast pair above). The slowest settings narrow the compression gap but cost "
+        f"time: avifenc s4 {E('2k',1,'avif-s4'):.1f} s and cjxl e9 {E('2k',1,'jxl-e9'):.1f} s on one thread at 2 MP; "
+        f"cjxl e9 barely uses extra threads ({E('8k',16,'jxl-e9'):.0f} s at 33 MP with 16 threads).</li>"
+        f"<li><b>Decoding:</b> on one thread both decode a 2 MP image in about the same time ({D('2k',1,'jxl-e7'):.0f} ms vs "
+        f"{D('2k',1,'avif-s6'):.0f} ms). JPEG XL decoding scales better with threads: a 33 MP image decodes in "
+        f"{D('8k',16,'jxl-e7'):.0f} ms vs {D('8k',16,'avif-s6'):.0f} ms with 16 threads. Of the AVIF time, "
+        f"{Y('8k',16,'avif-s6'):.0f} ms is AV1 decoding and the rest libavif's conversion from YUV to 16-bit RGB, which an "
+        "application that displays YUV directly on the GPU could skip; JPEG XL times include its colour conversion.</li>"
+        + memory_bullet(ctx) +
+        f"<li><b>Determinism:</b> JPEG XL files are {'byte-identical' if jx_same else 'not identical'} with 1 and 16 threads. "
+        f"avifenc's automatic tiling makes AVIF output depend on the thread count (at 33 MP sizes differ by "
+        f"{min(rat) * 100:+.1f}% to {max(rat) * 100:+.1f}%).</li>"
+        "</ul>")
 
 
 def large_prose(ctx, R):
@@ -443,7 +539,9 @@ def large_prose(ctx, R):
 
     grid_sky = [r for r in by.get("avif-s6-grid", []) if "puresky" in r["image"]]
     gs = max((r["seam_resid_x"]["2048"] for r in grid_sky), default=float("nan"))
-    rss = {c: st.median([r["enc_rss_mib"] for r in by[c]]) for c in ("jxl-e7", "avif-s6") if c in by}
+    mem = [r for r in ctx.get("memory", []) if r["size"] == "8k" and r["threads"] == 16]
+    rss = {c: st.median([r["enc_rss_mib"] for r in mem if r["config"] == c]) for c in ("jxl-e7", "avif-s6")
+           if any(r["config"] == c for r in mem)}
     out = {}
     out["large_intro"] = (
         "<p>Six of the images were also encoded at their native 8192×4096 (33.5 megapixels), at the settings that reach each "
@@ -469,7 +567,7 @@ def large_prose(ctx, R):
         "<li><b>No global quality penalty for large images.</b> Each 2048×2048 region has the same quality inside the full "
         "encode as when encoded on its own (differences of a few hundredths in butteraugli, under 0.6 in ssimulacra2, "
         "in both directions), and the full images are within about 1% of the size of the eight crops encoded separately.</li>"
-        f"<li><b>Memory.</b> Peak encoder memory for 8192×4096 at 16 threads: JPEG XL {rss.get('jxl-e7', 0):.0f} MiB, "
-        f"AVIF {rss.get('avif-s6', 0):.0f} MiB (median).</li>"
+        + (f"<li><b>Memory.</b> Peak encoder memory for 8192×4096 at 16 threads: JPEG XL {rss['jxl-e7']:.0f} MiB, "
+           f"AVIF {rss['avif-s6']:.0f} MiB (median, q90; see the speed section for other settings).</li>" if len(rss) == 2 else "") +
         "</ul>")
     return out

@@ -26,19 +26,23 @@ def run(cmd, **kw) -> subprocess.CompletedProcess:
 
 
 def timed_rss(cmd):
-    """Runs cmd; returns (wall s, user+sys CPU s, peak RSS MiB), measured for that child alone
-    (os.wait4 gives per-child rusage, unlike RUSAGE_CHILDREN which is cumulative)."""
-    with tempfile.TemporaryFile() as err:
+    """Runs cmd; returns (wall s, user+sys CPU s, peak RSS MiB) for that child alone.
+
+    The command is started under /usr/bin/time, which forks it from a small process. Measuring
+    peak RSS of a direct child of Python with os.wait4 is wrong on Linux: ru_maxrss survives
+    execve, so the child inherits the Python parent's resident size as a floor."""
+    with tempfile.TemporaryFile() as err, tempfile.NamedTemporaryFile("r") as tf:
         t0 = time.perf_counter()
-        p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=err)
-        _, status, ru = os.wait4(p.pid, 0)
+        p = subprocess.Popen(["/usr/bin/time", "-f", "%e %U %S %M", "-o", tf.name, *map(str, cmd)],
+                             stdout=subprocess.DEVNULL, stderr=err)
+        p.wait()
         wall = time.perf_counter() - t0
-        p.returncode = os.waitstatus_to_exitcode(status)
         if p.returncode != 0:
             err.seek(0)
             raise RuntimeError(f"command failed ({p.returncode}): {' '.join(map(str, cmd))}\n"
                                f"{err.read().decode(errors='replace')[-2000:]}")
-    return wall, ru.ru_utime + ru.ru_stime, ru.ru_maxrss / 1024.0
+        _, user, sys_, maxrss_kib = tf.read().split()[-4:]
+    return wall, float(user) + float(sys_), int(maxrss_kib) / 1024.0
 
 
 def timed(cmd):

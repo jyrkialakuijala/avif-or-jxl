@@ -22,11 +22,13 @@ the scripts in this repository, so the results can be checked or redone with oth
 |---|---|
 | Rate-distortion sweep (24 images, 8 encoder configurations) | done |
 | Statistical review of the compression comparison | done |
-| 8192×4096 tiling study | running |
-| Timing study (idle machine) | pending |
-| Report (`report/index.html`) | in progress |
+| 8192×4096 tiling study | done |
+| Timing and memory study (idle machine) | done |
+| Alternative quality anchors (jpegli, WebP) | done |
+| Report (`report/index.html`) | done |
 
-The results below are preliminary. They will be updated when the remaining parts finish.
+The results below are from the first complete run. Corrections and re-runs with other
+settings are welcome; numbers may change if they turn up problems.
 
 ## Method in brief
 
@@ -50,7 +52,8 @@ not redistributed.
 ### Encoders and settings
 
 All codecs are built from source at pinned versions by `scripts/build_deps.sh`:
-libjxl v0.13.0, libavif v1.4.2, libaom v3.15.3, dav1d 1.5.5.
+libjxl v0.13.0, libavif v1.4.2, libaom v3.15.3, dav1d 1.5.5, plus libjpeg-turbo (system),
+jpegli and libwebp v1.6.0 for the quality anchors.
 
 | Configuration | Command line essentials |
 |---|---|
@@ -76,6 +79,13 @@ reaches on SDR renditions of the same images.**
 | 90 | 0.965 | 84.0 |
 | 95 | 0.732 | 88.4 |
 | 98 | 0.595 | 90.6 |
+
+To see how much this choice matters, the whole comparison is repeated with the levels
+defined by **jpegli** (4:4:4) and by **WebP** (`cwebp` defaults, which are always 4:2:0).
+jpegli gives nearly the same levels and the same conclusions. WebP's quality scale stops
+improving near the top (median ssimulacra2 never exceeds about 86), so WebP "q95" and "q98"
+correspond to roughly libjpeg-turbo q92–93; the JPEG XL advantage measured there is
+correspondingly smaller (1.11× and 1.15×), in line with the quality trend.
 
 For every image and configuration, the rate-distortion curve is interpolated to find the bits
 needed to reach each target. Results for plain nominal `-q` values are reported as well,
@@ -107,7 +117,9 @@ scale of the size ratio (AVIF bytes ÷ JPEG XL bytes at equal quality). The repo
 Random resampling uses xoshiro256** seeded through splitmix64 (`src/rng.h`, with a bit-exact
 Python mirror in `bench/rng.py`), so every number is reproducible from the seed.
 
-## Preliminary results
+## Results
+
+### Compression
 
 Default speeds, butteraugli-matched; ratio = AVIF bytes ÷ JPEG XL bytes for the same quality
 (above 1 means JPEG XL files are smaller):
@@ -138,7 +150,37 @@ How to read this:
 - **12-bit AVIF** is level with JPEG XL up to quality 95 and about 14% larger at 98. It
   needs AV1's Professional profile, which has narrower decoder support than 10-bit.
 
-Speed and large-image results will be added when those studies complete.
+### Speed
+
+Idle 16-core Ryzen 9 9950X3D; median over six images and four quality levels; encoders timed
+as command-line tools from PNG, decoders as libraries to 16-bit RGB.
+
+| | 2 MP, 1 thread | 33 MP, 1 thread | 33 MP, 16 threads |
+|---|---|---|---|
+| Encode, cjxl e7 | 0.59 s | 9.1 s | 5.4 s |
+| Encode, avifenc s6 | 1.48 s | 17.5 s | 5.9 s |
+| Decode, JPEG XL | 34 ms | 429 ms | 122 ms |
+| Decode, AVIF (dav1d + YUV→RGB) | 34 ms | 624 ms | 334 ms |
+
+- JPEG XL encodes faster on one thread; with 16 threads the default settings are close.
+- Decoding takes the same time on one thread; JPEG XL scales better with threads. Of AVIF's
+  334 ms, 220 ms is AV1 decoding and the rest is libavif's conversion to RGB, which a
+  renderer that consumes YUV directly could skip.
+- Peak encoder memory at 33 MP: cjxl e7 0.85 GiB, avifenc s6 1.2 GiB, avifenc s4 1.6 GiB.
+  cjxl e9 is the outlier: 8.8 GiB, and 69 s with 16 threads because it barely uses them.
+- JPEG XL output is identical for any thread count. avifenc picks AV1 tiling from the thread
+  count, so its output changes slightly (±0.5% in size at 33 MP).
+
+### Very large images (8192×4096)
+
+- **No tiling seams in either format at default settings.** Error steps across AV1 tile
+  boundaries and JPEG XL group/DC-group boundaries are within a few percent of ordinary block
+  edges and track what the content itself shows. The detector does find seams in a positive
+  control: an AVIF grid of eight independently coded 2048×2048 cells (`avifenc -g 4x2`),
+  where the boundary columns stand out by about 1.2–1.5×.
+- **No global quality penalty.** Each 2048×2048 region has the same quality inside the full
+  encode as when encoded alone (Δ butteraugli within ±0.04, Δ ssimulacra2 within ±0.6), and
+  full images are within 1% of the size of the separately encoded regions.
 
 ## Possible sources of bias
 
@@ -151,8 +193,8 @@ about them:
   metric and subjective quality checks", and also offers `tune=ssimulacra2` outright. Both metrics are reported, the metric-tuned AVIF mode is tested separately,
   and conclusions that hold under only one metric are labelled as such.
 - **Quality anchor.** Defining quality levels via libjpeg-turbo on SDR renditions is a
-  choice. Other anchors would move the levels; the report shows how the ratio changes
-  continuously with the quality level, so no conclusion rests on a sharp boundary.
+  choice. jpegli and WebP are run as alternative anchors; the report shows how the ratio
+  changes continuously with the quality level, so no conclusion rests on a sharp boundary.
 - **Corpus.** All 24 images are equirectangular HDR panoramas from one source. The
   quality-85 result in particular depends on how many smooth sky images the corpus contains.
   Results may differ for other content (portraits, product photos, screen content) and for
@@ -172,10 +214,13 @@ No root access is needed; everything is built under `third_party/`.
 scripts/build_deps.sh && scripts/build_tools.sh   # pinned codecs, metrics, decode_bench
 .venv/bin/python scripts/fetch_corpus.py           # download + render the HDR corpus (~1.5 GB)
 .venv/bin/python scripts/run_anchor.py             # libjpeg-turbo quality anchor
+.venv/bin/python scripts/run_anchor.py --encoder jpegli   # alternative anchors
+.venv/bin/python scripts/run_anchor.py --encoder webp
 .venv/bin/python scripts/run_rd.py -j 30           # rate-distortion sweep (about 1 h on 32 threads)
 .venv/bin/python scripts/analyze.py                # tiers, statistics -> results/summary.json
 .venv/bin/python scripts/run_large.py              # 8192x4096 tiling study
 .venv/bin/python scripts/run_timing.py             # speed study (run on an idle machine)
+.venv/bin/python scripts/run_memory.py             # peak encoder memory
 .venv/bin/python scripts/make_report.py            # report/index.html
 python3 tests/test_rng.py                          # RNG: Python mirror matches src/rng.h
 ```

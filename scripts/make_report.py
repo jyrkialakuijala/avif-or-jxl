@@ -169,13 +169,18 @@ def pq_to_sdr(pq16):
     return hdr.render_sdr(np.maximum(lin709, 0), 1.0)
 
 
-def residual_vis(orig, dec, gain=24.0):
+def residual_vis(orig, dec, gain=24.0, vavg=1):
+    """Luma error in 10-bit PQ code values, amplified around grey. vavg > 1 averages each pixel's error over
+    vavg rows (a vertical box filter): random coding noise averages out, a vertical seam does not."""
     r = ((dec.astype(np.float32) - orig.astype(np.float32)) / 64.0) @ np.array([0.2627, 0.6780, 0.0593], np.float32)
+    if vavg > 1:
+        k = np.ones(vavg, np.float32) / vavg
+        r = np.apply_along_axis(lambda col: np.convolve(col, k, mode="same"), 0, r)
     v = np.clip(128 + r * gain, 0, 255).astype(np.uint8)
     return np.repeat(v[:, :, None], 3, axis=2)
 
 
-def make_crops(image, tier, configs, cx=4096, cy=2048, half=384):
+def make_crops(image, tier, configs, cx=4096, cy=2048, half=384, gain=24.0, vavg=1):
     IMG.mkdir(parents=True, exist_ok=True)
     orig = pngio.read_png(ROOT / "corpus/hdr8k" / f"{image}.png")[cy - half:cy + half, cx - half:cx + half]
     out = [("original", f"img/{image}_orig.png")]
@@ -185,9 +190,84 @@ def make_crops(image, tier, configs, cx=4096, cy=2048, half=384):
         if not p.exists():
             continue
         dec = pngio.read_png(p)[cy - half:cy + half, cx - half:cx + half]
-        pngio.write_png(IMG / f"{image}_{c}_q{tier}_res.png", residual_vis(orig, dec), cicp=pngio.CICP_SRGB, level=6)
+        pngio.write_png(IMG / f"{image}_{c}_q{tier}_res.png", residual_vis(orig, dec, gain, vavg), cicp=pngio.CICP_SRGB, level=6)
         out.append((c, f"img/{image}_{c}_q{tier}_res.png"))
     return out
+
+
+SEAM_PROFILE = ROOT / "results/seam_profile.json"
+SEAM_CFGS = [("jxl-e7", "--jxl", "", "JPEG XL"), ("avif-s6", "--avif", "", "AVIF"),
+             ("avif-s6-grid", "--avif", "5 3", "AVIF 4×2 grid")]
+
+
+def seam_profile(x0=4096, span=96, tier=90):
+    """Per-column error step |e[x]-e[x-1]| (luma, 10-bit PQ units) averaged over all rows, around column x0,
+    normalised by the median over the window; median over the 8k images. Cached in results/."""
+    if SEAM_PROFILE.exists():
+        return json.loads(SEAM_PROFILE.read_text())
+    imgs = sorted({p.name.split("__")[0] for p in (ROOT / "work/large").glob("*__jxl-e7__q90")})
+    if not imgs:
+        return None
+    w = np.array([0.2627, 0.6780, 0.0593], np.float32)
+    prof = {}
+    for c, *_ in SEAM_CFGS:
+        per = []
+        for im in imgs:
+            o = pngio.read_png(ROOT / "corpus/hdr8k" / f"{im}.png")[:, x0 - span - 1:x0 + span].astype(np.float32)
+            d = pngio.read_png(ROOT / "work/large" / f"{im}__{c}__q{tier}" / "full.png")[:, x0 - span - 1:x0 + span]
+            e = ((d.astype(np.float32) - o) / 64.0) @ w
+            st = np.abs(np.diff(e, axis=1)).mean(axis=0)
+            per.append(st / np.median(st))
+        prof[c] = np.median(np.array(per), axis=0).round(4).tolist()
+    out = {"x0": x0, "span": span, "tier": tier, "images": imgs, "profile": prof}
+    SEAM_PROFILE.write_text(json.dumps(out))
+    return out
+
+
+def seam_chart(sp, w=760, h=260):
+    ml, mr, mt, mb = 48, 16, 14, 40
+    span, x0 = sp["span"], sp["x0"]
+    allv = [v for p in sp["profile"].values() for v in p]
+    y0, y1 = 0.8, max(allv) * 1.05
+    X = lambda i: ml + i / (2 * span - 1) * (w - ml - mr)  # noqa: E731  i=0 -> column x0-span
+    Y = lambda v: mt + (1 - (v - y0) / (y1 - y0)) * (h - mt - mb)  # noqa: E731
+    o = [f'<svg viewBox="0 0 {w} {h}" class="chart" role="img" aria-label="Error step per column around column {x0}">']
+    v = y0
+    while v <= y1:
+        o.append(f'<line x1="{ml}" x2="{w-mr}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="grid"/>'
+                 f'<text x="{ml-6}" y="{Y(v)+4:.1f}" class="tick" text-anchor="end">{v:.1f}×</text>')
+        v = round(v + 0.2, 1)
+    for off in range(-span + span % 32, span + 1, 32):
+        i = off + span
+        o.append(f'<text x="{X(i):.1f}" y="{h-mb+16}" class="tick" text-anchor="middle">{x0 + off}</text>')
+    o.append(f'<text x="{(ml+w-mr)/2}" y="{h-6}" class="axis" text-anchor="middle">image column</text>')
+    for c, color, dash, label in SEAM_CFGS:
+        p = sp["profile"][c]
+        d = " ".join(f"{'M' if i == 0 else 'L'}{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(p))
+        o.append(f'<path d="{d}" fill="none" stroke="var({color})" stroke-width="{2 if dash else 1.5}" '
+                 f'stroke-dasharray="{dash}" stroke-linejoin="round"/>')
+        for i, v in enumerate(p):
+            if v > 1.3:
+                o.append(f'<circle cx="{X(i):.1f}" cy="{Y(v):.1f}" r="6" class="hit"><title>{esc(label)}, column '
+                         f'{x0 - span + i}: {v:.2f}× the typical column</title></circle>')
+    o.append("</svg>")
+    leg = "".join(f'<span class="lg"><svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" stroke="var({color})" '
+                  f'stroke-width="2" stroke-dasharray="{dash}"/></svg>{esc(label)}</span>' for _, color, dash, label in SEAM_CFGS)
+    return "".join(o) + f'<div class="legend">{leg}</div>'
+
+
+def seam_figure():
+    sp = seam_profile()
+    if not sp:
+        return ""
+    return ("<h3>What a seam looks like</h3>"
+            f"<p>Coding error step between neighbouring columns, averaged over all 4096 rows, for the columns around "
+            f"{sp['x0']} (median over the {len(sp['images'])} images, quality {sp['tier']}; 1.0 = a typical column). "
+            "The small bumps are ordinary block edges, about equally tall in all three; for JPEG XL, column 4096 is also a "
+            "2048-pixel DC-group boundary and looks like any other block edge. Only the grid "
+            f"version has a large spike at column {sp['x0']}, where two independently coded cells meet. "
+            "In single images the seam is hard to see at these qualities; it shows clearly only when averaged along its length.</p>"
+            + seam_chart(sp))
 
 
 # ------------------------------------------------------------------------------------------
@@ -210,10 +290,13 @@ def main():
     comps = s["comparisons"]
     get = lambda j, a, m, t: next(c for c in comps if c["jxl"] == j and c["avif"] == a and c["metric"] == m and c["tier"] == t)  # noqa: E731
 
-    ctx = dict(s=s, large=large, timing=timing, versions=versions, get=get)
+    memory = load_jsonl("results/memory.jsonl")
+    ctx = dict(s=s, large=large, timing=timing, memory=memory, versions=versions, get=get)
     import report_text
     if hasattr(report_text, "prose"):
         ctx.update(report_text.prose(ctx, sys.modules[__name__]))
+    if large:
+        ctx["large_figs"] = seam_figure()
     REPORT.mkdir(exist_ok=True)
     body = build_body(ctx)
     (REPORT / "index.html").write_text(PAGE.replace("%BODY%", body))
@@ -230,6 +313,7 @@ PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JPEG XL or AVIF for high-quality HDR images?</title>
+<meta name="claude:search" content="A benchmark report comparing JPEG XL and AVIF for high-quality HDR still images at quality 85 to 98. It gives a recommendation per quality level, compression ratio charts with confidence intervals, rate-distortion curves, encode and decode timings, and a tiling-seam study on 8192x4096 images. Similar to a codec shootout or image format comparison.">
 <style>
 .viz-root{color-scheme:light;--surface-1:#ffffff;--surface-2:#f6f6f4;--text-primary:#191919;--text-secondary:#666666;
 --grid:#e6e6e6;--jxl:#257de0;--avif:#f47230;--avif12:#00b894;--good:#0b7a24;--bad:#b3261e}
@@ -238,6 +322,9 @@ PAGE = """<!DOCTYPE html>
 :root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-1:#191919;--surface-2:#222222;--text-primary:#efefef;
 --text-secondary:#9c9c9c;--grid:#333333;--jxl:#338ced;--avif:#e76624;--avif12:#00a888;--good:#5fc26f;--bad:#f2867f}
 body{margin:0}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:10px 0 18px}
+.figs figure{margin:0}.figs img{width:100%;height:auto;display:block;image-rendering:pixelated;border:1px solid var(--grid)}
+.figs figcaption{font-size:13px;color:var(--text-secondary);margin-top:4px}
 .viz-root{background:var(--surface-1);color:var(--text-primary);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;
 padding:32px 20px 64px}
 main{max-width:980px;margin:0 auto}
