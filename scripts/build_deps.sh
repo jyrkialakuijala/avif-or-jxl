@@ -18,6 +18,8 @@ AOM_TAG=v3.15.3
 DAV1D_TAG=1.5.5
 LIBAVIF_TAG=v1.4.2
 LIBJXL_TAG=v0.13.0
+LIBWEBP_TAG=v1.6.0
+JPEGLI_COMMIT=c7d342c25d3587ac0110c915989ad94f414b6c8d  # google/jpegli has no release tags
 
 mkdir -p "$SRC" "$PREFIX"
 export PATH="$PREFIX/bin:$ROOT/.venv/bin:$PATH"
@@ -103,10 +105,43 @@ if [ ! -x "$PREFIX/bin/ssimulacra2" ]; then
   done
 fi
 
+# ---- jpegli (second JPEG quality anchor: cjpegli) ----
+if [ ! -x "$PREFIX/bin/cjpegli" ]; then
+  log "jpegli $JPEGLI_COMMIT"
+  if [ ! -d "$SRC/jpegli" ]; then
+    git init -q "$SRC/jpegli"
+    git -C "$SRC/jpegli" remote add origin https://github.com/google/jpegli.git
+    git -C "$SRC/jpegli" fetch -q --depth 1 origin "$JPEGLI_COMMIT"
+    git -C "$SRC/jpegli" -c advice.detachedHead=false checkout -q FETCH_HEAD
+    git -C "$SRC/jpegli" submodule update -q --init --depth 1 --recursive
+  fi
+  cmake -S "$SRC/jpegli" -B "$SRC/jpegli/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF \
+    -DJPEGLI_ENABLE_BENCHMARK=OFF -DJPEGLI_ENABLE_DOXYGEN=OFF -DJPEGLI_ENABLE_MANPAGES=OFF \
+    -DJPEGLI_ENABLE_JNI=OFF -DJPEGLI_ENABLE_SJPEG=OFF -DJPEGLI_ENABLE_OPENEXR=OFF \
+    -DJPEGLI_ENABLE_FUZZERS=OFF -DJPEGLI_ENABLE_TCMALLOC=OFF \
+    -DJPEGLI_ENABLE_HWY_AVX3=ON -DJPEGLI_ENABLE_HWY_AVX3_ZEN4=ON
+  cmake --build "$SRC/jpegli/build" -j"$JOBS" --target cjpegli
+  install -m755 "$(find "$SRC/jpegli/build/tools" -maxdepth 1 -name cjpegli -type f)" "$PREFIX/bin/cjpegli"
+fi
+
+# ---- libwebp (third quality anchor: cwebp / dwebp) ----
+if [ ! -x "$PREFIX/bin/cwebp" ]; then
+  log "libwebp $LIBWEBP_TAG"
+  clone https://chromium.googlesource.com/webm/libwebp "$LIBWEBP_TAG" libwebp
+  cmake -S "$SRC/libwebp" -B "$SRC/libwebp/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" -DBUILD_SHARED_LIBS=OFF \
+    -DWEBP_BUILD_CWEBP=ON -DWEBP_BUILD_DWEBP=ON -DWEBP_BUILD_GIF2WEBP=OFF -DWEBP_BUILD_IMG2WEBP=OFF \
+    -DWEBP_BUILD_VWEBP=OFF -DWEBP_BUILD_WEBPINFO=OFF -DWEBP_BUILD_WEBPMUX=OFF -DWEBP_BUILD_EXTRAS=OFF \
+    -DWEBP_BUILD_ANIM_UTILS=OFF
+  cmake --build "$SRC/libwebp/build" -j"$JOBS" --target cwebp dwebp
+  install -m755 "$SRC/libwebp/build/cwebp" "$SRC/libwebp/build/dwebp" "$PREFIX/bin/"
+fi
+
 log "versions"
 {
   echo "nasm $NASM_VER"; echo "aom $AOM_TAG"; echo "dav1d $DAV1D_TAG"
-  echo "libavif $LIBAVIF_TAG"; echo "libjxl $LIBJXL_TAG"
+  echo "libavif $LIBAVIF_TAG"; echo "libjxl $LIBJXL_TAG"; echo "jpegli ${JPEGLI_COMMIT:0:7}"; echo "libwebp $LIBWEBP_TAG"
   "$PREFIX/bin/avifenc" --version 2>&1 | head -3
   "$PREFIX/bin/cjxl" --version 2>&1 | head -1
 } | tee "$TP/VERSIONS.txt"

@@ -9007,6 +9007,7 @@
    "bpp_median": 3.6992053985595703
   }
  },
+ "anchor_sensitivity": {},
  "bootstrap": {
   "resamples": 4000,
   "seed": 20261212,

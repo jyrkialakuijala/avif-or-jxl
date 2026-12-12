@@ -43,10 +43,7 @@ def body(ctx, R):
       "<b>“quality Q” is the median butteraugli 3-norm and ssimulacra2 that libjpeg-turbo with 4:4:4 sampling at "
       "<code>-quality Q</code> reaches on SDR renditions of the same 24 images</b>. Each HDR encoder setting is then "
       "asked how many bits it needs, image by image, to reach that target.</p>")
-    rows = [r for r in s["anchor"] if r["q"] in TIERS]
-    a("<table><tr><th>quality</th><th>libjpeg-turbo bpp (SDR)</th><th>butteraugli 3-norm target</th><th>ssimulacra2 target</th></tr>"
-      + "".join(f'<tr><td>{r["q"]}</td><td>{r["bpp"]:.2f}</td><td>{r["ba_p3"]:.3f}</td><td>{r["ssim2"]:.1f}</td></tr>' for r in rows)
-      + "</table>")
+    a(anchor_table(ctx, R))
     a("<p>The anchor agrees with ssimulacra2's own calibration notes (≈85 for libjpeg q90 4:4:4, ≈90 for q95). "
       "Butteraugli for the SDR anchor uses a 203-nit display, the same luminance as diffuse white in the HDR "
       "renditions, so both are judged under the same viewing condition. Both metrics read the PQ images in absolute "
@@ -55,6 +52,8 @@ def body(ctx, R):
       "a pure 14-bit requantisation (invisible) already scores ≈93.6, and the best any codec reaches is ≈93–94. "
       "ssimulacra2 therefore separates q95 from q98 poorly, and the analysis leans on butteraugli 3-norm, "
       "which degrades smoothly (10-bit PQ quantisation alone: 0.10–0.18; 12-bit: 0.02–0.03).</div>")
+
+    a(anchor_sensitivity_table(ctx, R))
 
     # ---------------------------------------------------------------- compression
     a("<h2>Compression at equal quality</h2>")
@@ -104,6 +103,46 @@ def body(ctx, R):
       'page — is in <a href="https://github.com/jyrkialakuijala/avif-or-jxl">github.com/jyrkialakuijala/avif-or-jxl</a>. '
       "Raw per-encode measurements are in <code>results/</code>.</p>")
     return "\n".join(out)
+
+
+ANCHOR_LABEL = {"libjpeg-turbo": "libjpeg-turbo 4:4:4 (primary)", "jpegli": "jpegli 4:4:4", "webp": "WebP (cwebp defaults, 4:2:0)"}
+
+
+def anchor_table(ctx, R):
+    s = ctx["s"]
+    anchors = [("libjpeg-turbo", s["anchor"])] + [(k, v["anchor"]) for k, v in s.get("anchor_sensitivity", {}).items()]
+    h = ['<table><tr><th rowspan="2">quality</th>'
+         + "".join(f'<th colspan="3" style="text-align:center">{R.esc(ANCHOR_LABEL.get(k, k))}</th>' for k, _ in anchors)
+         + "</tr><tr>" + "<th>bpp</th><th>butteraugli</th><th>ssimulacra2</th>" * len(anchors) + "</tr>"]
+    for t in TIERS:
+        cells = []
+        for _, tab in anchors:
+            r = next((r for r in tab if r["q"] == t), None)
+            cells.append(f'<td>{r["bpp"]:.2f}</td><td>{r["ba_p3"]:.3f}</td><td>{r["ssim2"]:.1f}</td>' if r else "<td></td>" * 3)
+        h.append(f"<tr><td>{t}</td>{''.join(cells)}</tr>")
+    h.append("</table>")
+    return "".join(h)
+
+
+def anchor_sensitivity_table(ctx, R):
+    s = ctx["s"]
+    sens = s.get("anchor_sensitivity", {})
+    if not sens:
+        return ""
+    sets = [("libjpeg-turbo", s["comparisons"])] + [(k, v["comparisons"]) for k, v in sens.items()]
+    h = ["<h3>Does the choice of anchor matter?</h3>"
+         "<p>The same comparison (default speeds) with “quality Q” defined by each anchor. "
+         "AVIF bytes ÷ JPEG XL bytes, geometric mean over images [95% CI].</p>"
+         '<table><tr><th>quality defined by</th><th>metric</th>' + "".join(f"<th>q{t}</th>" for t in TIERS) + "</tr>"]
+    for name, comps in sets:
+        for m in ("ba_p3", "ssim2"):
+            cells = []
+            for t in TIERS:
+                c = next((c for c in comps if c["jxl"] == "jxl-e7" and c["avif"] == "avif-s6" and c["metric"] == m and c["tier"] == t), None)
+                cells.append(f"<td>{R.fmt_ratio(c)}</td>" if c and c["n"] else "<td>–</td>")
+            h.append(f"<tr><td>{R.esc(ANCHOR_LABEL.get(name, name))}</td><td>{R.metric_name(m)}</td>{''.join(cells)}</tr>")
+    h.append("</table>")
+    return "".join(h)
 
 
 def verdict_table(ctx, R):

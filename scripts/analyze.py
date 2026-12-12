@@ -30,6 +30,8 @@ PAIRS = [
     ("AVIF tune=ssimulacra2 (cjxl e7 vs avifenc s6)", "jxl-e7", "avif-s6-tssim2"),
 ]
 BOOTSTRAP = 4000
+# Primary anchor: libjpeg-turbo (results/jpeg_anchor.jsonl). Alternatives, for sensitivity.
+ALT_ANCHORS = [("jpegli", "results/jpegli_anchor.jsonl"), ("webp", "results/webp_anchor.jsonl")]
 SEED = 20261212
 
 
@@ -128,17 +130,9 @@ def holm(pvals):
     return adj
 
 
-def main():
-    rd = [json.loads(l) for l in (ROOT / "results/rd_hdr.jsonl").read_text().splitlines()]
-    anchor = [json.loads(l) for l in (ROOT / "results/jpeg_anchor.jsonl").read_text().splitlines()]
-    curves = defaultdict(list)
-    for r in rd:
-        curves[(r["image"], r["config"])].append(r)
-    images = sorted({r["image"] for r in rd})
-    configs = sorted({r["config"] for r in rd})
-    rng = Rng(SEED)
-
-    # ---- tier targets from the libjpeg-turbo anchor ----
+def tier_analysis(anchor, curves, images, configs, rng):
+    """Targets from one anchor's rows, bits needed per image/config, and all pairwise comparisons."""
+    # ---- tier targets from the anchor ----
     targets = {m: {} for m in METRICS}
     anchor_tab = []
     for q in sorted({a["q"] for a in anchor}):
@@ -222,6 +216,31 @@ def main():
     for c, a in zip(prim, holm([c.get("t_p", 1.0) for c in prim])):
         c["t_p_holm_primary"] = a
 
+    return targets, anchor_tab, qset, comparisons
+
+
+def main():
+    rd = [json.loads(l) for l in (ROOT / "results/rd_hdr.jsonl").read_text().splitlines()]
+    anchor = [json.loads(l) for l in (ROOT / "results/jpeg_anchor.jsonl").read_text().splitlines()]
+    curves = defaultdict(list)
+    for r in rd:
+        curves[(r["image"], r["config"])].append(r)
+    images = sorted({r["image"] for r in rd})
+    configs = sorted({r["config"] for r in rd})
+    rng = Rng(SEED)
+
+    targets, anchor_tab, qset, comparisons = tier_analysis(anchor, curves, images, configs, rng)
+
+    # ---- anchor sensitivity: the same analysis with other "quality Q" definitions ----
+    sensitivity = {}
+    for k, (name, path) in enumerate(ALT_ANCHORS, start=1):
+        f = ROOT / path
+        if not f.exists():
+            continue
+        alt = [json.loads(l) for l in f.read_text().splitlines()]
+        t2, tab2, q2, c2 = tier_analysis(alt, curves, images, configs, Rng(SEED + k))
+        sensitivity[name] = {"targets": t2, "anchor": tab2, "q_settings": q2, "comparisons": c2}
+
     # ---- aggregate RD curves: geomean bpp over images to reach each metric level ----
     levels = {"ssim2": list(np.round(np.arange(70, 93.01, 0.5), 2)),
               "ba_p3": list(np.round(np.arange(0.30, 1.6001, 0.025), 3))}
@@ -261,6 +280,7 @@ def main():
     summary = {"tiers": TIERS, "targets": targets, "anchor": anchor_tab, "images": images,
                "configs": configs, "q_settings": qset, "comparisons": comparisons,
                "aggregate_rd": agg, "nominal": nominal, "ceiling": ceiling,
+               "anchor_sensitivity": sensitivity,
                "bootstrap": {"resamples": BOOTSTRAP, "seed": SEED, "rng": "xoshiro256** / splitmix64"}}
     (ROOT / "results/summary.json").write_text(json.dumps(summary, indent=1))
 
