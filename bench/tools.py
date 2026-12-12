@@ -85,13 +85,16 @@ CONFIGS = {c.name: c for c in [
     Config("avif-s6-12bit", "avif", 6, depth=12),
     # libavif's thread-count-driven tiling (about one AV1 tile per thread); large-image study only.
     Config("avif-s6-autotile", "avif", 6, extra=("--autotiling",), rd=False),
+    # AVIF grid of independently coded 2048x2048 cells: positive control for the seam detector
+    # (and how some encoders store very large images).
+    Config("avif-s6-grid", "avif", 6, extra=("-g", "4x2"), rd=False),
     # aom's metric-specific tune: optimizes for one of our two metrics; reported separately.
     Config("avif-s6-tssim2", "avif", 6, extra=("-a", "tune=ssimulacra2")),
 ]}
 
 # Quality grids, chosen so every config brackets ssimulacra2 ~75..95 on the corpus.
 Q_GRID = {
-    "jxl": [70, 75, 80, 83, 85, 87, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 99.5],
+    "jxl": [40, 50, 60, 65, 70, 75, 80, 83, 85, 87, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 99.5],
     "avif": [50, 55, 60, 64, 68, 72, 75, 78, 81, 84, 85, 87, 90, 92, 94, 95, 96, 98, 99, 100],
 }
 

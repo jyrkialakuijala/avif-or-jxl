@@ -30,8 +30,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from bench import pngio, tools  # noqa: E402
 
-CONFIGS = ["jxl-e7", "avif-s6", "avif-s6-autotile"]
-BASE_CFG = {"avif-s6-autotile": "avif-s6"}  # quality setting borrowed from
+CONFIGS = ["jxl-e7", "avif-s6", "avif-s6-autotile", "avif-s6-grid"]
+BASE_CFG = {"avif-s6-autotile": "avif-s6", "avif-s6-grid": "avif-s6"}  # quality setting borrowed from
 TIERS = [85, 90, 95, 98]
 PERIODS = [128, 256, 512, 1024, 2048, 4096]
 CROP = 2048
@@ -57,17 +57,30 @@ def line_profiles(a):
     return dx, dy
 
 
+NEIGHBOR_OFFSETS = 64 * np.array([-4, -3, -2, -1, 1, 2, 3, 4])
+
+
 def seam_ratios(step, n):
-    """step[i] is the step across boundary i+1. Ratio of mean step on multiples of P to the mean
-    step on other multiples of 64."""
-    idx = np.arange(1, n)
+    """step[i] is the mean |step| across line i+1 (between pixel i and i+1).
+    For every line at a multiple of P, compare its step with the median step of the nearby
+    64-aligned lines (within +-256 px) that are not multiples of P. Multiples of 64 are
+    superblock / large-transform edges for both codecs, so this isolates what is special about
+    period-P partition boundaries while keeping the local content the same.
+    Returns, per P, the mean of those local ratios over all lines at multiples of P.
+    1.0 = partition boundaries look like any other block edge."""
     out = {}
     for p in PERIODS:
-        if p >= n:
+        lines = np.arange(p, n, p)
+        if not lines.size:
             continue
-        on = step[(idx % p) == 0]
-        base = step[((idx % 64) == 0) & ((idx % p) != 0)]
-        out[str(p)] = float(on.mean() / base.mean()) if base.size and base.mean() > 0 else None
+        ratios = []
+        for b in lines:
+            nb = b + NEIGHBOR_OFFSETS
+            nb = nb[(nb > 0) & (nb < n) & (nb % p != 0)]
+            ref = np.median(step[nb - 1])
+            if ref > 0:
+                ratios.append(step[b - 1] / ref)
+        out[str(p)] = float(np.mean(ratios)) if ratios else None
     return out
 
 
@@ -109,6 +122,10 @@ def crop_job(args):
                 ctx_ba_p3=c_p3, ctx_ba_max=c_max, ctx_ssim2=tools.ssimulacra2(orig_crop, ctx_crop))
 
 
+CROP_CONFIGS = {"jxl-e7", "avif-s6"}
+CROP_TIERS = {90, 98}
+
+
 def one(image: Path, cfg_name: str, tier: int, q: float, crop_pool: ProcessPoolExecutor):
     cfg = tools.CONFIGS[cfg_name]
     wd = ROOT / "work/large" / f"{image.stem}__{cfg_name}__q{tier}"
@@ -131,6 +148,10 @@ def one(image: Path, cfg_name: str, tier: int, q: float, crop_pool: ProcessPoolE
     dx, dy = line_profiles(res)
     rec["seam_resid_x"] = seam_ratios(dx, w)
     rec["seam_resid_y"] = seam_ratios(dy, h)
+    # Content control: the same statistic on the original image itself.
+    ox, oy = line_profiles((orig.astype(np.float32) / 64.0) @ LUMA)
+    rec["seam_content_x"] = seam_ratios(ox, w)
+    rec["seam_content_y"] = seam_ratios(oy, h)
     rec["resid_rms"] = float(np.sqrt(np.mean(res ** 2)))
     # Seams in butteraugli's distortion map.
     dm = read_pfm(distmap)
@@ -145,7 +166,10 @@ def one(image: Path, cfg_name: str, tier: int, q: float, crop_pool: ProcessPoolE
     np.save(wd / "rowstep_resid.npy", dy)
     distmap.unlink()
 
-    # Context penalty: 2048x2048 regions, standalone vs inside the full encode.
+    # Context penalty: 2048x2048 regions, standalone vs inside the full encode
+    # (default configs at quality 90 and 98 only; it is the expensive part of this study).
+    if cfg_name not in CROP_CONFIGS or tier not in CROP_TIERS:
+        return rec
     jobs = []
     for cy in range(0, h, CROP):
         for cx in range(0, w, CROP):
@@ -169,6 +193,8 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "results/large.jsonl"))
     ap.add_argument("--metric", default="ba_p3", help="metric whose tier q-settings are used")
     ap.add_argument("--images", default="")
+    ap.add_argument("--configs", default=",".join(CONFIGS))
+    ap.add_argument("--tiers", default=",".join(map(str, TIERS)))
     args = ap.parse_args()
     summary = json.loads((ROOT / "results/summary.json").read_text())
     qset = summary["q_settings"][args.metric]
@@ -181,8 +207,8 @@ def main():
         done = {(r["image"], r["config"], r["tier"]) for r in map(json.loads, out.read_text().splitlines())}
     with ProcessPoolExecutor(8) as crop_pool, open(out, "a") as f:
         for img in imgs:
-            for c in CONFIGS:
-                for t in TIERS:
+            for c in args.configs.split(","):
+                for t in map(int, args.tiers.split(",")):
                     if (img.stem, c, t) in done:
                         continue
                     q = qset[str(t)][BASE_CFG.get(c, c)]["median_q"]

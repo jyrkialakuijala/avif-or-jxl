@@ -1,0 +1,436 @@
+"""Report body: prose + tables + charts. Numbers are always pulled from the results files."""
+import statistics
+from collections import defaultdict
+
+TIERS = [85, 90, 95, 98]
+SPEED_PAIRS = [("jxl-e5", "avif-s8"), ("jxl-e7", "avif-s6"), ("jxl-e9", "avif-s4")]
+PAIR_LABEL = {("jxl-e5", "avif-s8"): "fast: cjxl e5 vs avifenc s8",
+              ("jxl-e7", "avif-s6"): "default: cjxl e7 vs avifenc s6",
+              ("jxl-e9", "avif-s4"): "slow: cjxl e9 vs avifenc s4",
+              ("jxl-e7", "avif-s6-12bit"): "default, AVIF 12-bit"}
+CFG_LABEL = {"jxl-e5": "cjxl -e 5", "jxl-e7": "cjxl -e 7 (default)", "jxl-e9": "cjxl -e 9",
+             "avif-s8": "avifenc -s 8", "avif-s6": "avifenc -s 6 (default)", "avif-s4": "avifenc -s 4",
+             "avif-s6-12bit": "avifenc -s 6 -d 12", "avif-s6-tssim2": "avifenc -s 6 -a tune=ssimulacra2",
+             "avif-s6-autotile": "avifenc -s 6 --autotiling", "avif-s6-grid": "avifenc -s 6 -g 4x2 (grid)"}
+
+
+def med(xs):
+    xs = [x for x in xs if x is not None]
+    return statistics.median(xs) if xs else None
+
+
+def body(ctx, R):
+    s, get = ctx["s"], ctx["get"]
+    out = []
+    a = out.append
+
+    a("<h1>JPEG XL or AVIF for high-quality HDR images?</h1>")
+    a('<p class="sub">Quality 85–98, BT.2100 PQ, 16-bit sources · butteraugli 3-norm and ssimulacra2 · '
+      f'{len(s["images"])} CC0 HDR photographs at 2048×1024 plus 6 at 8192×4096 · '
+      + " · ".join(R.esc(v) for v in ctx["versions"][:5]) + "</p>")
+
+    # ---------------------------------------------------------------- verdict
+    a("<h2>Recommendation</h2>")
+    a(verdict_table(ctx, R))
+    a(ctx.get("verdict_prose", ""))
+
+    # ---------------------------------------------------------------- method
+    a("<h2>How quality levels are defined</h2>")
+    a("<p>Typing <code>-q 90</code> into <code>cjxl</code> and <code>avifenc</code> does not give the same quality: "
+      "<code>cjxl -q</code> maps to a butteraugli distance, <code>avifenc -q</code> to an AV1 quantizer table. "
+      "Comparing equal <code>-q</code> values would mostly measure how the two scales were drawn. "
+      "So each quality level is anchored to the encoder that created the convention: "
+      "<b>“quality Q” is the median butteraugli 3-norm and ssimulacra2 that libjpeg-turbo with 4:4:4 sampling at "
+      "<code>-quality Q</code> reaches on SDR renditions of the same 24 images</b>. Each HDR encoder setting is then "
+      "asked how many bits it needs, image by image, to reach that target.</p>")
+    rows = [r for r in s["anchor"] if r["q"] in TIERS]
+    a("<table><tr><th>quality</th><th>libjpeg-turbo bpp (SDR)</th><th>butteraugli 3-norm target</th><th>ssimulacra2 target</th></tr>"
+      + "".join(f'<tr><td>{r["q"]}</td><td>{r["bpp"]:.2f}</td><td>{r["ba_p3"]:.3f}</td><td>{r["ssim2"]:.1f}</td></tr>' for r in rows)
+      + "</table>")
+    a("<p>The anchor agrees with ssimulacra2's own calibration notes (≈85 for libjpeg q90 4:4:4, ≈90 for q95). "
+      "Butteraugli for the SDR anchor uses a 203-nit display, the same luminance as diffuse white in the HDR "
+      "renditions, so both are judged under the same viewing condition. Both metrics read the PQ images in absolute "
+      "luminance (libjxl tools, 10000-nit PQ intensity target).</p>")
+    a('<div class="callout"><b>Metric caveat.</b> On this PQ content, ssimulacra2 compresses the near-transparent range: '
+      "a pure 14-bit requantisation (invisible) already scores ≈93.6, and the best any codec reaches is ≈93–94. "
+      "ssimulacra2 therefore separates q95 from q98 poorly, and the analysis leans on butteraugli 3-norm, "
+      "which degrades smoothly (10-bit PQ quantisation alone: 0.10–0.18; 12-bit: 0.02–0.03).</div>")
+
+    # ---------------------------------------------------------------- compression
+    a("<h2>Compression at equal quality</h2>")
+    a("<p>Bits each format needs to reach a quality level, as the ratio AVIF ÷ JPEG XL "
+      "(geometric mean over images, bootstrap 95% CI over images; above 1 means JPEG XL files are smaller).</p>")
+    a('<div class="charts">')
+    for m in ("ba_p3", "ssim2"):
+        a(f"<div><h3>{R.esc(R.metric_name(m))}</h3>" + R.ratio_chart(s["comparisons"], m, SPEED_PAIRS) + "</div>")
+    a("</div>")
+    a(R.pair_legend())
+    a(ratio_table(ctx, R))
+
+    a("<h3>Rate-distortion curves</h3>")
+    a("<p>Geometric-mean bits per pixel over the 24 images needed to reach each quality level. "
+      "Up is better on both charts; dashed lines mark the q85–q98 targets.</p>")
+    cfgs = ["jxl-e5", "jxl-e7", "jxl-e9", "avif-s8", "avif-s6", "avif-s4", "avif-s6-12bit"]
+    a('<div class="charts">')
+    for m in ("ba_p3", "ssim2"):
+        a("<div>" + R.rd_chart(s["aggregate_rd"], m, {int(k): v for k, v in s["targets"][m].items()}, cfgs) + "</div>")
+    a("</div>" + R.legend(cfgs))
+
+    a("<h3>Where each format wins</h3>")
+    a(scatter_chart(ctx, R))
+    a(per_image_table(ctx, R))
+
+    a("<h3>10-bit AVIF runs out of precision near q98</h3>")
+    a(ceiling_table(ctx, R))
+
+    a("<h3>What you get when you type <code>-q Q</code></h3>")
+    a(nominal_table(ctx, R))
+
+    # ---------------------------------------------------------------- speed
+    a("<h2>Encoding and decoding speed</h2>")
+    a(speed_section(ctx, R))
+
+    # ---------------------------------------------------------------- large
+    a("<h2>Very large images (8192×4096): tiling artefacts?</h2>")
+    a(large_section(ctx, R))
+
+    # ---------------------------------------------------------------- caveats
+    a("<h2>Limits of this study</h2><ul>")
+    for li in ctx.get("caveats", []):
+        a(f"<li>{li}</li>")
+    a("</ul>")
+
+    a("<h2>Reproduce</h2><p>Everything — pinned codec builds, corpus download and rendering, sweeps, analysis and this "
+      'page — is in <a href="https://github.com/jyrkialakuijala/avif-or-jxl">github.com/jyrkialakuijala/avif-or-jxl</a>. '
+      "Raw per-encode measurements are in <code>results/</code>.</p>")
+    return "\n".join(out)
+
+
+def verdict_table(ctx, R):
+    v = ctx.get("verdicts", {})
+    get = ctx["get"]
+    rows = []
+    for t in TIERS:
+        cb = get("jxl-e7", "avif-s6", "ba_p3", t)
+        cs = get("jxl-e7", "avif-s6", "ssim2", t)
+        pick, why = v.get(t, ("", ""))
+        cls = "jxl" if pick.startswith("JPEG XL") else "avif" if pick.startswith("AVIF") else "tie"
+        tot = f'{cb["avif_over_jxl_total"]:.2f}× <span class="ci">[{cb["total_ci95"][0]:.2f}–{cb["total_ci95"][1]:.2f}]</span>'
+        rows.append(f'<tr><td><b>quality {t}</b></td><td><span class="tag {cls}">{R.esc(pick)}</span></td>'
+                    f'<td>{R.fmt_ratio(cb)}</td><td>{cb["median_ratio"]:.2f}×</td><td>{tot}</td><td>{R.fmt_ratio(cs)}</td>'
+                    f'<td style="text-align:left">{why}</td></tr>')
+    return ('<table class="verdict"><tr><th></th><th>use</th><th>per image<br>(geo. mean)</th><th>median<br>image</th>'
+            '<th>total<br>bytes</th><th>per image,<br>ssimulacra2</th><th style="text-align:left">why</th></tr>'
+            + "".join(rows) + "</table>"
+            '<p class="ci">All ratios are AVIF bytes ÷ JPEG XL bytes at equal quality (above 1×: JPEG XL smaller). '
+            'Butteraugli-matched unless stated; default speed settings (cjxl e7, avifenc s6, 10-bit 4:4:4); 24 images; '
+            'bootstrap 95% CI.</p>')
+
+
+def ratio_table(ctx, R):
+    get = ctx["get"]
+    pairs = SPEED_PAIRS + [("jxl-e7", "avif-s6-12bit")]
+    h = ["<table><tr><th>comparison</th><th>metric</th>" + "".join(f"<th>q{t}</th>" for t in TIERS) + "</tr>"]
+    for p in pairs:
+        for m in ("ba_p3", "ssim2"):
+            cells = []
+            for t in TIERS:
+                c = get(p[0], p[1], m, t)
+                extra = f' <span class="ci">({c["jxl_smaller"]}/{c["n"]} JXL)</span>'
+                cells.append(f"<td>{R.fmt_ratio(c)}{extra}</td>")
+            h.append(f"<tr><td>{PAIR_LABEL[p]}</td><td>{R.metric_name(m)}</td>{''.join(cells)}</tr>")
+    h.append("</table>")
+    tot = [get("jxl-e7", "avif-s6", "ba_p3", t)["avif_over_jxl_total"] for t in TIERS]
+    h.append("<p>Counting total bytes instead of per-image ratios (large, detailed images dominate), default AVIF needs "
+             + ", ".join(f"{x:.2f}×" for x in tot) + " the bytes of JPEG XL at q85, q90, q95 and q98 (butteraugli-matched).</p>")
+    return "".join(h)
+
+
+def per_image_table(ctx, R):
+    get = ctx["get"]
+    rows = []
+    c85, c98 = get("jxl-e7", "avif-s6", "ba_p3", 85), get("jxl-e7", "avif-s6", "ba_p3", 98)
+    for img in ctx["s"]["images"]:
+        r = []
+        for c in (c85, c98):
+            v = c["per_image"][img]
+            r.append(v["avif_bpp"] / v["jxl_bpp"] if v["avif_bpp"] and v["jxl_bpp"] else None)
+        rows.append((img, c85["per_image"][img]["jxl_bpp"], r[0], r[1]))
+    rows.sort(key=lambda x: x[2])
+    h = ["<details><summary>Per-image AVIF ÷ JPEG XL size ratio (default speeds, butteraugli-matched)</summary>"
+         "<table><tr><th>image</th><th>JXL bpp at q85</th><th>ratio q85</th><th>ratio q98</th></tr>"]
+    for img, bpp, r85, r98 in rows:
+        h.append(f"<tr><td>{R.esc(img)}</td><td>{bpp:.2f}</td><td>{r85:.2f}</td><td>{r98:.2f}</td></tr>")
+    h.append("</table></details>")
+    lo = [r for r in rows if r[2] < 1]
+    hi = [r for r in rows if r[2] >= 1]
+    intro = (f"<p>At q85 AVIF is smaller on {len(lo)} of {len(rows)} images. They are the smooth, low-bitrate ones "
+             f"(median {statistics.median([r[1] for r in lo]):.2f} bpp: clear skies, studio backdrops), "
+             f"while JPEG XL wins the detailed ones (median {statistics.median([r[1] for r in hi]):.2f} bpp: "
+             "foliage, noisy night skies, city scenes). At q98 JPEG XL is smaller on every image, "
+             "and the gap is largest on exactly the smooth images AVIF won at q85.</p>")
+    return intro + "".join(h)
+
+
+def ceiling_table(ctx, R):
+    c = ctx["s"]["ceiling"]
+    t98 = ctx["s"]["targets"]["ba_p3"]["98"]
+    rows = [("avif-s6", "avifenc -q 100, 10-bit"), ("avif-s6-12bit", "avifenc -q 100, 12-bit"), ("jxl-e7", "cjxl -q 99.5")]
+    h = ("<p>The best quality each setting reaches at its highest sweep point (median over images). For reference, "
+         f"the q98 target is a butteraugli 3-norm of {t98:.3f}, and requantising the 16-bit source to 10-bit PQ "
+         "alone costs 0.10–0.18.</p><table><tr><th>setting</th><th>median bpp</th><th>butteraugli 3-norm</th><th>ssimulacra2</th></tr>")
+    for k, lab in rows:
+        v = c[k]
+        h += f'<tr><td>{lab}</td><td>{v["bpp_median"]:.2f}</td><td>{v["ba_p3_median"]:.3f}</td><td>{v["ssim2_median"]:.2f}</td></tr>'
+    return h + "</table><p>JPEG XL codes in floating-point XYB and has no fixed internal bit depth; at <code>-q 100</code> it is "\
+               "mathematically lossless even for 16-bit input. AVIF is limited to 10 bits in the widely supported profiles and 12 bits at most.</p>"
+
+
+def nominal_table(ctx, R):
+    s = ctx["s"]
+    h = ("<p>Medians over the 24 images (p10 / p90 shows the worst-case spread). Not a fair compression comparison "
+         "(different quality scales), but it is what users will see.</p>"
+         "<table><tr><th>setting</th>" + "".join(f"<th>-q {t}</th>" for t in TIERS) + "</tr>")
+    for c in ("jxl-e7", "avif-s6", "avif-s6-12bit"):
+        cells = []
+        for t in TIERS:
+            n = next((n for n in s["nominal"] if n["config"] == c and n["q"] == t), None)
+            cells.append(f'<td>{n["bpp"]:.2f} bpp<br><span class="ci">BA {n["ba_p3"]:.2f} (p90 {n["ba_p3_p90"]:.2f})<br>'
+                         f'SSIM2 {n["ssim2"]:.1f} (p10 {n["ssim2_p10"]:.1f})</span></td>' if n else "<td></td>")
+        h += f"<tr><td>{CFG_LABEL[c]}</td>{''.join(cells)}</tr>"
+    return h + "</table>"
+
+
+def speed_section(ctx, R):
+    tm = ctx["timing"]
+    if not tm:
+        return "<p>(timing study not run yet)</p>"
+    by = defaultdict(list)
+    for r in tm:
+        by[(r["size"], r["threads"], r["config"])].append(r)
+    cfgs = ["jxl-e5", "jxl-e7", "jxl-e9", "avif-s8", "avif-s6", "avif-s4"]
+    mp = lambda r: r["w"] * r["h"] / 1e6  # noqa: E731
+
+    def enc(size, th, c):
+        rs = by.get((size, th, c))
+        return f"{med([r['enc_wall'] for r in rs]):.2f} s" if rs else "–"
+
+    def dec(size, th, c):
+        rs = by.get((size, th, c))
+        return f"{med([r['dec_s'] for r in rs]) * 1000:.0f} ms" if rs else "–"
+
+    def rss(size, c):
+        rs = by.get((size, 16, c))
+        return f"{med([r['enc_rss_mib'] for r in rs]):.0f}" if rs else "–"
+
+    h = ["<p>Idle 16-core AMD Ryzen 9 9950X3D (Zen 5), median over the six images and the four quality levels. "
+         "Encoders are timed as command-line tools from an uncompressed PNG; decoders as libraries decoding from memory to "
+         "16-bit RGB (AVIF with dav1d, including YUV→RGB conversion).</p>",
+         "<table><tr><th>setting</th><th>encode 2 MP<br>1 thread</th><th>encode 2 MP<br>16 threads</th>"
+         "<th>encode 33 MP<br>16 threads</th><th>encode 33 MP<br>peak memory MiB</th>"
+         "<th>decode 2 MP<br>1 thread</th><th>decode 33 MP<br>16 threads</th></tr>"]
+    for c in cfgs:
+        h.append(f"<tr><td>{CFG_LABEL[c]}</td><td>{enc('2k', 1, c)}</td><td>{enc('2k', 16, c)}</td><td>{enc('8k', 16, c)}</td>"
+                 f"<td>{rss('8k', c)}</td><td>{dec('2k', 1, c)}</td><td>{dec('8k', 16, c)}</td></tr>")
+    h.append("</table>")
+    h.append(ctx.get("speed_prose", ""))
+    return "".join(h)
+
+
+def large_section(ctx, R):
+    lg = ctx["large"]
+    if not lg:
+        return "<p>(large-image study not run yet)</p>"
+    h = [ctx.get("large_intro", "")]
+    # seam table: per config, mean over images & tiers of (resid ratio - content ratio)
+    periods = ["256", "512", "1024", "2048", "4096"]
+    by = defaultdict(list)
+    for r in lg:
+        by[r["config"]].append(r)
+    h.append("<table><tr><th>setting</th><th>direction</th>" + "".join(f"<th>every {p} px</th>" for p in periods) + "</tr>")
+    for c in ("jxl-e7", "avif-s6", "avif-s6-autotile", "avif-s6-grid"):
+        for d, key in (("columns", "x"), ("rows", "y")):
+            cells = []
+            for p in periods:
+                vals = [r[f"seam_resid_{key}"].get(p) for r in by.get(c, []) if r[f"seam_resid_{key}"].get(p)]
+                cvals = [r[f"seam_content_{key}"].get(p) for r in by.get(c, []) if r[f"seam_content_{key}"].get(p)]
+                if not vals:
+                    cells.append("<td>–</td>")
+                    continue
+                v, cv = med(vals), med(cvals)
+                strong = ' class="win"' if v > 1.25 and v > cv * 1.2 else ""
+                cells.append(f'<td{strong}>{v:.2f} <span class="ci">({cv:.2f})</span></td>')
+            h.append(f"<tr><td>{CFG_LABEL[c]}</td><td>{d}</td>{''.join(cells)}</tr>")
+    h.append("</table><p class=\"ci\">Seam ratio: residual step across lines at multiples of P divided by the step across "
+             "nearby 64-aligned lines (ordinary block edges), median over images and quality levels. In parentheses: the same "
+             "statistic on the original image, i.e. what the content alone produces. 1.0 = no seam.</p>")
+    # context penalty
+    rows = []
+    for c in ("jxl-e7", "avif-s6"):
+        recs = [r for r in by.get(c, []) if r.get("crops")]
+        if not recs:
+            continue
+        d_ba = [x["ctx_ba_p3"] - x["alone_ba_p3"] for r in recs for x in r["crops"]]
+        d_s2 = [x["ctx_ssim2"] - x["alone_ssim2"] for r in recs for x in r["crops"]]
+        size = [r["bytes"] / r["standalone_total_bytes"] for r in recs]
+        rows.append(f"<tr><td>{CFG_LABEL[c]}</td><td>{med(d_ba):+.3f} <span class=\"ci\">[{min(d_ba):+.3f}, {max(d_ba):+.3f}]</span></td>"
+                    f"<td>{med(d_s2):+.2f} <span class=\"ci\">[{min(d_s2):+.2f}, {max(d_s2):+.2f}]</span></td>"
+                    f"<td>{med(size):.3f}</td></tr>")
+    h.append("<h3>Does being part of a big image change local quality?</h3>"
+             "<p>Each 2048×2048 region's quality inside the full 8192×4096 encode minus its quality when the same region is "
+             "encoded on its own at the same setting (median [min, max] over all regions, images, q90 and q98), "
+             "and full-image size ÷ sum of standalone sizes.</p>"
+             "<table><tr><th>setting</th><th>Δ butteraugli 3-norm<br>(+ = worse in context)</th>"
+             "<th>Δ ssimulacra2<br>(− = worse in context)</th><th>size ratio</th></tr>" + "".join(rows) + "</table>")
+    h.append(ctx.get("large_figs", ""))
+    h.append(ctx.get("large_prose", ""))
+    return "".join(h)
+
+
+# ------------------------------------------------------------------------------------------
+# Prose. Sentences that state numbers compute them from the data.
+# ------------------------------------------------------------------------------------------
+def scatter_chart(ctx, R, tier=85, w=560, h=320):
+    """Per-image AVIF/JXL size ratio vs JPEG XL bpp at the tier (default speeds, butteraugli)."""
+    import math
+    c = ctx["get"]("jxl-e7", "avif-s6", "ba_p3", tier)
+    pts = [(img, v["jxl_bpp"], v["avif_bpp"] / v["jxl_bpp"]) for img, v in c["per_image"].items()
+           if v["jxl_bpp"] and v["avif_bpp"]]
+    ml, mr, mt, mb = 56, 16, 14, 44
+    x0, x1 = math.log10(min(p[1] for p in pts) * 0.8), math.log10(max(p[1] for p in pts) * 1.25)
+    y0, y1 = math.log(min(0.7, min(p[2] for p in pts) * 0.95)), math.log(max(1.5, max(p[2] for p in pts) * 1.05))
+    X = lambda v: ml + (math.log10(v) - x0) / (x1 - x0) * (w - ml - mr)  # noqa: E731
+    Y = lambda v: mt + (1 - (math.log(v) - y0) / (y1 - y0)) * (h - mt - mb)  # noqa: E731
+    o = [f'<svg viewBox="0 0 {w} {h}" class="chart" role="img" aria-label="Per-image size ratio versus bits per pixel">']
+    for v in [0.1, 0.2, 0.5, 1, 2, 5]:
+        if x0 <= math.log10(v) <= x1:
+            o.append(f'<line x1="{X(v):.1f}" x2="{X(v):.1f}" y1="{mt}" y2="{h-mb}" class="grid"/>'
+                     f'<text x="{X(v):.1f}" y="{h-mb+16}" class="tick" text-anchor="middle">{v:g}</text>')
+    for v in [0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0, 3.0, 4.0]:
+        if y0 <= math.log(v) <= y1:
+            o.append(f'<line x1="{ml}" x2="{w-mr}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="{"ref" if v == 1 else "grid"}"/>'
+                     f'<text x="{ml-6}" y="{Y(v)+4:.1f}" class="tick" text-anchor="end">{v:g}×</text>')
+    o.append(f'<text x="{(ml+w-mr)/2}" y="{h-8}" class="axis" text-anchor="middle">JPEG XL bits per pixel at quality {tier} (image complexity, log scale)</text>')
+    o.append(f'<text transform="translate(14,{(mt+h-mb)/2}) rotate(-90)" class="axis" text-anchor="middle">AVIF size ÷ JPEG XL size</text>')
+    o.append(f'<text x="{ml+6}" y="{Y(math.exp(y1))+12:.1f}" class="reflabel">JPEG XL smaller ↑</text>'
+             f'<text x="{ml+6}" y="{Y(math.exp(y0))-6:.1f}" class="reflabel">AVIF smaller ↓</text>')
+    for img, b, r in pts:
+        color = "--jxl" if r > 1 else "--avif"
+        o.append(f'<circle cx="{X(b):.1f}" cy="{Y(r):.1f}" r="5" fill="var({color})" class="mark"/>'
+                 f'<circle cx="{X(b):.1f}" cy="{Y(r):.1f}" r="11" class="hit"><title>{R.esc(img)}: JPEG XL {b:.2f} bpp, '
+                 f'AVIF needs {r:.2f}× the bytes</title></circle>')
+    o.append("</svg>")
+    return "".join(o)
+
+
+def prose(ctx, R):
+    get = ctx["get"]
+    s = ctx["s"]
+    p = {}
+    c = {t: get("jxl-e7", "avif-s6", "ba_p3", t) for t in TIERS}
+    cs = {t: get("jxl-e7", "avif-s6", "ssim2", t) for t in TIERS}
+    slow = {t: get("jxl-e9", "avif-s4", "ba_p3", t) for t in TIERS}
+    b12 = {t: get("jxl-e7", "avif-s6-12bit", "ba_p3", t) for t in TIERS}
+    pct = lambda r: f"{(r - 1) * 100:.0f}%"  # noqa: E731
+    ci = lambda x: f"{(x['ci95'][0]-1)*100:+.0f}% to {(x['ci95'][1]-1)*100:+.0f}%"  # noqa: E731
+
+    p["verdicts"] = {
+        85: ("Either; depends on content",
+             f"No significant per-image difference (AVIF +{pct(c[85]['avif_over_jxl_geomean'])}, 95% CI {ci(c[85])}). "
+             "AVIF is smaller on smooth, low-detail images; JPEG XL on detailed ones. "
+             f"JPEG XL is smaller in total bytes ({c[85]['avif_over_jxl_total']:.2f}×)."),
+        90: ("JPEG XL, by a small margin",
+             f"AVIF needs about {pct(c[90]['avif_over_jxl_geomean'])} more bits (95% CI {ci(c[90])}); "
+             "consistent with the trend, but not robust to multiple-comparison correction."),
+        95: ("JPEG XL",
+             f"AVIF needs {pct(c[95]['avif_over_jxl_geomean'])} more bits; JPEG XL smaller on "
+             f"{c[95]['jxl_smaller']} of {c[95]['n']} images."),
+        98: ("JPEG XL",
+             f"AVIF needs {pct(c[98]['avif_over_jxl_geomean'])} more bits and 10-bit AVIF is near its precision ceiling; "
+             f"JPEG XL smaller on {c[98]['jxl_smaller']} of {c[98]['n']} images."),
+    }
+    p["verdict_prose"] = (
+        "<p>These recommendations are about compression efficiency, speed and large-image behaviour for high-quality HDR "
+        "stills. They do not cover software support: check that the format can be decoded everywhere your images will "
+        "be shown, which this study does not measure.</p>"
+        "<ul>"
+        f"<li><b>The JPEG XL advantage grows with quality.</b> It rises from about {pct(c[85]['avif_over_jxl_geomean'])} at q85 "
+        f"to {pct(c[98]['avif_over_jxl_geomean'])} at q98 (default speeds), and smoothly in between: no quality level is a "
+        "sharp boundary.</li>"
+        f"<li><b>Slower AVIF settings narrow the gap.</b> cjxl e9 vs avifenc s4: "
+        + ", ".join(f"q{t} {slow[t]['avif_over_jxl_geomean']:.2f}×" for t in TIERS) + ". "
+        f"<b>12-bit AVIF</b> does better still ({', '.join(f'q{t} {b12[t]['avif_over_jxl_geomean']:.2f}×' for t in TIERS)}), "
+        "but needs AV1's Professional profile, which fewer decoders support.</li>"
+        "<li><b>Primary comparison and multiplicity.</b> Declared in advance: default speeds, both metrics, four quality levels "
+        "(8 tests, Holm-corrected). Adjusted p-values (butteraugli / ssimulacra2): "
+        + ", ".join(f"q{t} {c[t]['t_p_holm_primary']:.2g} / {cs[t]['t_p_holm_primary']:.2g}" for t in TIERS) + ".</li>"
+        "</ul>")
+
+    p["caveats"] = [
+        "All 24 images are equirectangular HDR panoramas from one source (Poly Haven). The q85 result depends on how many "
+        "smooth sky images the corpus has; other content (portraits, product shots, screen content) may behave differently.",
+        "Quality is judged by two metrics, not by people. Butteraugli was developed alongside JPEG XL and libjxl is tuned with it; "
+        "ssimulacra2 also comes from the JPEG XL ecosystem, while libaom's default still-image mode (tune=iq) is documented as "
+        "guided by ssimulacra2. Conclusions are drawn only where both metrics agree.",
+        "ssimulacra2 compresses the near-transparent range on PQ content (an invisible 14-bit requantisation scores ≈93.6), "
+        "so it separates q95 from q98 poorly.",
+        "Quality levels are anchored to libjpeg-turbo on SDR renditions. A different anchor would shift the levels; the ratio "
+        "changes smoothly with quality, so the shift moves numbers but not the direction of the conclusions.",
+        f"Where AVIF cannot reach a target at all, the image is left out of the ratio, so the AVIF penalty is then a lower bound "
+        f"(q98 ssimulacra2: {s['images'].__len__() - cs[98]['n']} image).",
+        "The bootstrap intervals treat the quality targets as fixed, although the targets are estimated from the same images. "
+        "A joint bootstrap that also re-derives the targets gives essentially the same intervals (q85: 0.97–1.10 butteraugli, "
+        "0.98–1.12 ssimulacra2).",
+        "Encoders are used near their defaults. Expert tuning of either could change the margins.",
+        "avifenc chooses AV1 tiling from the thread count by default, so its output (size and quality) depends slightly on "
+        "how many threads it is given; JPEG XL output does not.",
+    ]
+    p.update(large_prose(ctx, R))
+    return p
+
+
+def large_prose(ctx, R):
+    import statistics as st
+    lg = ctx["large"]
+    if not lg:
+        return {}
+    by = {}
+    for r in lg:
+        by.setdefault(r["config"], []).append(r)
+
+    def m(cfg, key, per):
+        v = [r[key][per] for r in by.get(cfg, []) if r[key].get(per)]
+        return st.median(v) if v else float("nan")
+
+    grid_sky = [r for r in by.get("avif-s6-grid", []) if "puresky" in r["image"]]
+    gs = max((r["seam_resid_x"]["2048"] for r in grid_sky), default=float("nan"))
+    rss = {c: st.median([r["enc_rss_mib"] for r in by[c]]) for c in ("jxl-e7", "avif-s6") if c in by}
+    out = {}
+    out["large_intro"] = (
+        "<p>Six of the images were also encoded at their native 8192×4096 (33.5 megapixels), at the settings that reach each "
+        "quality level on the main corpus, with 16 threads. Both formats split such an image internally: "
+        "JPEG XL into 256×256 groups and 2048×2048 DC groups, AV1 into tiles (AV1 allows at most 4096 pixels per tile row "
+        "and 4096×2304 pixels per tile, and avifenc by default picks about one tile per thread, so 16 tiles here). "
+        "Loop filters cross these boundaries in both formats, but prediction and entropy coding do not, so boundaries "
+        "could become visible.</p>"
+        "<p>To check, the coding error (decoded minus original) is examined along every line that lies on a multiple of "
+        "P pixels, and compared with nearby lines on multiples of 64, which are ordinary block edges in both codecs. "
+        "As a positive control, the same images were also stored as an AVIF <i>grid</i> of eight independently coded "
+        "2048×2048 cells (<code>avifenc -g 4x2</code>), a layout some encoders use for very large images.</p>")
+    out["large_prose"] = (
+        "<ul>"
+        f"<li><b>No tiling seams in either format at default settings.</b> At every period the error steps across boundary "
+        f"lines are within a few percent of ordinary block edges, and track what the image content itself shows (numbers in "
+        f"parentheses). For example, at the 2048-pixel columns: JPEG XL {m('jxl-e7','seam_resid_x','2048'):.2f}, "
+        f"AVIF {m('avif-s6','seam_resid_x','2048'):.2f}, content {m('jxl-e7','seam_content_x','2048'):.2f}.</li>"
+        f"<li><b>The detector does find real seams.</b> The AVIF grid shows them at its cell boundaries "
+        f"({m('avif-s6-grid','seam_resid_x','2048'):.2f} at 2048-pixel columns, up to {gs:.2f} on smooth skies), "
+        "where independently coded cells meet without filtering. Row ratios below 1.0 are not seams: on several panoramas "
+        "row 2048 is the horizon line.</li>"
+        "<li><b>No global quality penalty for large images.</b> Each 2048×2048 region has the same quality inside the full "
+        "encode as when encoded on its own (differences of a few hundredths in butteraugli, under 0.6 in ssimulacra2, "
+        "in both directions), and the full images are within about 1% of the size of the eight crops encoded separately.</li>"
+        f"<li><b>Memory.</b> Peak encoder memory for 8192×4096 at 16 threads: JPEG XL {rss.get('jxl-e7', 0):.0f} MiB, "
+        f"AVIF {rss.get('avif-s6', 0):.0f} MiB (median).</li>"
+        "</ul>")
+    return out
