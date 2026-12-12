@@ -1,0 +1,9 @@
+third_party/
+.venv/
+corpus/download/
+corpus/hdr/
+corpus/hdr8k/
+corpus/sdr/
+work/
+__pycache__/
+*.pyc

@@ -1,0 +1,434 @@
+[
+ {
+  "id": "the_sky_is_on_fire",
+  "bucket": "urban",
+  "name": "The Sky Is On Fire",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/the_sky_is_on_fire",
+  "exr_2k": {
+   "size": 4780357,
+   "md5": "3794b9110d2108aed81d3137ee36468c",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/the_sky_is_on_fire_2k.exr"
+  },
+  "exr_8k": {
+   "size": 68114042,
+   "md5": "918a0a78df2c9f2ff45bbaa98cb2faf4",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/the_sky_is_on_fire_8k.exr"
+  },
+  "large": true
+ },
+ {
+  "id": "canary_wharf",
+  "bucket": "urban",
+  "name": "Canary Wharf",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/canary_wharf",
+  "exr_2k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/canary_wharf_2k.exr",
+   "size": 6027295,
+   "md5": "b1047a050db5d00d769be8bc66c72ea3"
+  },
+  "exr_8k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/canary_wharf_8k.exr",
+   "size": 91915379,
+   "md5": "08b7c9119328265b2f92f25892ca235e"
+  },
+  "large": false
+ },
+ {
+  "id": "kloofendal_48d_partly_cloudy_puresky",
+  "bucket": "nature",
+  "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+  "exr_2k": {
+   "size": 20062163,
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/kloofendal_48d_partly_cloudy_puresky_2k.exr",
+   "md5": "299976fb6e389e5349fabe80cf746b48"
+  },
+  "exr_8k": {
+   "size": 290870780,
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/kloofendal_48d_partly_cloudy_puresky_8k.exr",
+   "md5": "445c9c6d197a8601c69a6bf6b5d5ebdf"
+  },
+  "large": true
+ },
+ {
+  "id": "moonless_golf",
+  "bucket": "nature",
+  "name": "Moonless Golf",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/moonless_golf",
+  "exr_2k": {
+   "size": 6109685,
+   "md5": "a18387e2be3b20f7c070fe5a047d3868",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/moonless_golf_2k.exr"
+  },
+  "exr_8k": {
+   "size": 98450908,
+   "md5": "dcda52ce2babbcf8ff41754366a23363",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/moonless_golf_8k.exr"
+  },
+  "large": false
+ },
+ {
+  "id": "brown_photostudio_02",
+  "bucket": "indoor",
+  "name": "Brown Photostudio 02",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/brown_photostudio_02",
+  "exr_2k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/brown_photostudio_02_2k.exr",
+   "size": 5161529,
+   "md5": "9c5514879eb48ead00b1bcf0cf0549f6"
+  },
+  "exr_8k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/brown_photostudio_02_8k.exr",
+   "size": 77556275,
+   "md5": "ea9d4aebdc6ab119c99daea63e547900"
+  },
+  "large": true
+ },
+ {
+  "id": "studio_small_09",
+  "bucket": "indoor",
+  "name": "Studio Small 09",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/studio_small_09",
+  "exr_2k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/studio_small_09_2k.exr",
+   "size": 4931381,
+   "md5": "a1ff01da4269e2fd1b80ed9dc63a2df0"
+  },
+  "exr_8k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/studio_small_09_8k.exr",
+   "size": 69763222,
+   "md5": "8f543b4d37191166b57b23594e72d3dd"
+  },
+  "large": false
+ },
+ {
+  "id": "dikhololo_night",
+  "bucket": "night",
+  "name": "Dikhololo Night",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/dikhololo_night",
+  "exr_2k": {
+   "size": 6707292,
+   "md5": "c7a5f6a88eca59b0ebd074ccbd1c5455",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/dikhololo_night_2k.exr"
+  },
+  "exr_8k": {
+   "size": 114236530,
+   "md5": "260a365ae2fe79440bad8a1afa4b5911",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/dikhololo_night_8k.exr"
+  },
+  "large": true
+ },
+ {
+  "id": "satara_night",
+  "bucket": "night",
+  "name": "Satara Night",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/satara_night",
+  "exr_2k": {
+   "size": 7864907,
+   "md5": "71d68807d71d834d5f7def0218922a84",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/satara_night_2k.exr"
+  },
+  "exr_8k": {
+   "size": 126528316,
+   "md5": "4d044cd8a7ae39a639f5fe69a351201b",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/satara_night_8k.exr"
+  },
+  "large": false
+ },
+ {
+  "id": "lilienstein",
+  "bucket": "sunset",
+  "name": "Lilienstein",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/lilienstein",
+  "exr_2k": {
+   "size": 6015061,
+   "md5": "8a8341c921a09f25aa4a06e6a4b5f0c4",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/lilienstein_2k.exr"
+  },
+  "exr_8k": {
+   "size": 95898349,
+   "md5": "5b7a9420aa2ef9cdbb6c1ae39a70a118",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/lilienstein_8k.exr"
+  },
+  "large": true
+ },
+ {
+  "id": "spruit_sunrise",
+  "bucket": "sunset",
+  "name": "Spruit Sunrise",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/spruit_sunrise",
+  "exr_2k": {
+   "size": 5362584,
+   "md5": "4eaec9b05c85a8d6777b7e7b16da35ee",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/spruit_sunrise_2k.exr"
+  },
+  "exr_8k": {
+   "size": 81406515,
+   "md5": "d2d918e60ae310f245c3fde751c6326c",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/spruit_sunrise_8k.exr"
+  },
+  "large": false
+ },
+ {
+  "id": "overcast_soil_puresky",
+  "bucket": "overcast",
+  "name": "Overcast Soil (Pure Sky)",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/overcast_soil_puresky",
+  "exr_2k": {
+   "size": 18347191,
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/overcast_soil_puresky_2k.exr",
+   "md5": "e3889939fbd1f73f125647219667b9e8"
+  },
+  "exr_8k": {
+   "size": 265247812,
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/overcast_soil_puresky_8k.exr",
+   "md5": "97978e52c311f4cceaee6ab9bc67505a"
+  },
+  "large": false
+ },
+ {
+  "id": "cannon",
+  "bucket": "overcast",
+  "name": "Cannon",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/cannon",
+  "exr_2k": {
+   "size": 1897095,
+   "md5": "b52b966cb07935720d98ce6a6ac719c1",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/cannon_2k.exr"
+  },
+  "exr_8k": {
+   "size": 24121268,
+   "md5": "4255aa9f1050387c12c02f5453ed32a1",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/cannon_8k.exr"
+  },
+  "large": false
+ },
+ {
+  "id": "kloppenheim_06_puresky",
+  "bucket": "skies",
+  "name": "Kloppenheim 06 (Pure Sky)",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/kloppenheim_06_puresky",
+  "exr_2k": {
+   "size": 19611872,
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/kloppenheim_06_puresky_2k.exr",
+   "md5": "91e4da8e64546516687e6b0d23930cc2"
+  },
+  "exr_8k": {
+   "size": 285656467,
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/kloppenheim_06_puresky_8k.exr",
+   "md5": "2c1019e9964b02e94866ee305840fd1f"
+  },
+  "large": true
+ },
+ {
+  "id": "belfast_sunset_puresky",
+  "bucket": "skies",
+  "name": "Belfast Sunset (Pure Sky)",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/belfast_sunset_puresky",
+  "exr_2k": {
+   "size": 19394356,
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/belfast_sunset_puresky_2k.exr",
+   "md5": "7cebadb7c38bb9aac3d9597b3fc4d7a6"
+  },
+  "exr_8k": {
+   "size": 282701812,
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/belfast_sunset_puresky_8k.exr",
+   "md5": "9a694480036c0bffac2076f722cea49c"
+  },
+  "large": false
+ },
+ {
+  "id": "studio_small_08",
+  "bucket": "studio",
+  "name": "Studio Small 08",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/studio_small_08",
+  "exr_2k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/studio_small_08_2k.exr",
+   "size": 3766354,
+   "md5": "848c5313b410ac47bdab013b7aa0deec"
+  },
+  "exr_8k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/studio_small_08_8k.exr",
+   "size": 54941961,
+   "md5": "0d9f68ac18c04b610ddad437db65c214"
+  },
+  "large": false
+ },
+ {
+  "id": "studio_small_03",
+  "bucket": "studio",
+  "name": "Studio Small 03",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/studio_small_03",
+  "exr_2k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/studio_small_03_2k.exr",
+   "size": 5664960,
+   "md5": "084dd67224063bfafee0928bf5b224c5"
+  },
+  "exr_8k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/studio_small_03_8k.exr",
+   "size": 83955637,
+   "md5": "93031d99dd984e6a5bfe1f0595d921b7"
+  },
+  "large": false
+ },
+ {
+  "id": "photo_studio_01",
+  "bucket": "artificial",
+  "name": "Photo Studio 01",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/photo_studio_01",
+  "exr_2k": {
+   "size": 4637771,
+   "md5": "82653f448152c94f124fe5cb532de5b8",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/photo_studio_01_2k.exr"
+  },
+  "exr_8k": {
+   "size": 72347445,
+   "md5": "70ce2c0309c901ab17aa6d9c99738c5f",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/photo_studio_01_8k.exr"
+  },
+  "large": false
+ },
+ {
+  "id": "fireplace",
+  "bucket": "artificial",
+  "name": "Fireplace",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/fireplace",
+  "exr_2k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/fireplace_2k.exr",
+   "size": 5746981,
+   "md5": "550df9018cc5869173b36a4d54df463e"
+  },
+  "exr_8k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/fireplace_8k.exr",
+   "size": 87741900,
+   "md5": "c6472121af5770eb58de63d5bdd45bf6"
+  },
+  "large": false
+ },
+ {
+  "id": "kloppenheim_02",
+  "bucket": "highcontrast",
+  "name": "Kloppenheim 02",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/kloppenheim_02",
+  "exr_2k": {
+   "size": 6353927,
+   "md5": "e1e67d929a40d8f2570c88f7a937b8c6",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/kloppenheim_02_2k.exr"
+  },
+  "exr_8k": {
+   "size": 101774029,
+   "md5": "e44d0ff88a97edbd0ad39bc481bf8640",
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/kloppenheim_02_8k.exr"
+  },
+  "large": false
+ },
+ {
+  "id": "meadow_2",
+  "bucket": "highcontrast",
+  "name": "Meadow 2",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/meadow_2",
+  "exr_2k": {
+   "size": 5909432,
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/meadow_2_2k.exr",
+   "md5": "b1226f0b7028472f162ae61208d376c1"
+  },
+  "exr_8k": {
+   "size": 92102655,
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/meadow_2_8k.exr",
+   "md5": "1ade9928b0b0252505dfb8f7631e4ed2"
+  },
+  "large": false
+ },
+ {
+  "id": "wide_street_01",
+  "bucket": "midday",
+  "name": "Wide Street 01",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/wide_street_01",
+  "exr_2k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/wide_street_01_2k.exr",
+   "size": 4607465,
+   "md5": "822084e395a9db61179d6734e4f98f41"
+  },
+  "exr_8k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/wide_street_01_8k.exr",
+   "size": 71430978,
+   "md5": "5b1b41a3fa6b4993037e806f393ed92c"
+  },
+  "large": false
+ },
+ {
+  "id": "noon_grass",
+  "bucket": "midday",
+  "name": "Noon Grass",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/noon_grass",
+  "exr_2k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/noon_grass_2k.exr",
+   "size": 5987226,
+   "md5": "5f36ca6c6b8d173c0baf0ebc667d54ad"
+  },
+  "exr_8k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/noon_grass_8k.exr",
+   "size": 92671300,
+   "md5": "d6409330c55c86091d1532e0268ab024"
+  },
+  "large": false
+ },
+ {
+  "id": "citrus_orchard_road_puresky",
+  "bucket": "lowcontrast",
+  "name": "Citrus Orchard Road (Pure Sky)",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/citrus_orchard_road_puresky",
+  "exr_2k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/citrus_orchard_road_puresky_2k.exr",
+   "md5": "fdb2b5f9be9983c7eaafdda915b26117",
+   "size": 18768273
+  },
+  "exr_8k": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/citrus_orchard_road_puresky_8k.exr",
+   "md5": "ebabf644ab26e0e0e723a8c0f786aad0",
+   "size": 271693799
+  },
+  "large": false
+ },
+ {
+  "id": "rogland_clear_night",
+  "bucket": "lowcontrast",
+  "name": "Rogland Clear Night",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/rogland_clear_night",
+  "exr_2k": {
+   "size": 24286590,
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/rogland_clear_night_2k.exr",
+   "md5": "48d24a1f21d50703ce9cc9be4698b327"
+  },
+  "exr_8k": {
+   "size": 388882198,
+   "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/8k/rogland_clear_night_8k.exr",
+   "md5": "eef2cbee90ca38be87549be88357d61f"
+  },
+  "large": false
+ }
+]
