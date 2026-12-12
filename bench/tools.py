@@ -61,6 +61,7 @@ class Config:
     codec: str  # "jxl" or "avif"
     speed: int  # cjxl effort or avifenc speed
     depth: int = 10  # AVIF coded bit depth (JXL ignores; it codes in float XYB)
+    yuv: str = "444"  # AVIF chroma subsampling: 444 or 420
     extra: tuple = field(default_factory=tuple)
     rd: bool = True  # part of the rate-distortion sweep (False: large-image study only)
 
@@ -69,7 +70,7 @@ class Config:
             return [tool("cjxl"), str(src), str(dst), "-q", f"{q:g}", "-e", str(self.speed),
                     f"--num_threads={threads if threads > 1 else 0}", "--quiet", *self.extra]
         return [tool("avifenc"), "-q", f"{q:g}", "-s", str(self.speed), "-d", str(self.depth),
-                "-y", "444", "--cicp", "9/16/9", "-r", "full", "-j", str(threads),
+                "-y", self.yuv, "--cicp", "9/16/9", "-r", "full", "-j", str(threads),
                 *self.extra, str(src), str(dst)]
 
     def decode_cmd(self, src, dst_png, threads=1):
@@ -87,6 +88,12 @@ CONFIGS = {c.name: c for c in [
     Config("avif-s6", "avif", 6),  # avifenc default
     Config("avif-s4", "avif", 4),
     Config("avif-s6-12bit", "avif", 6, depth=12),
+    # Bit depth x chroma subsampling grid at the default speed. 8- and 10-bit 4:2:0 are AV1 Main
+    # profile (the most widely decodable AVIF); 4:4:4 at 8/10 bits needs High; 12-bit needs Professional.
+    Config("avif-s6-8bit", "avif", 6, depth=8),
+    Config("avif-s6-8bit-420", "avif", 6, depth=8, yuv="420"),
+    Config("avif-s6-420", "avif", 6, yuv="420"),
+    Config("avif-s6-12bit-420", "avif", 6, depth=12, yuv="420"),
     # libavif's thread-count-driven tiling (about one AV1 tile per thread); large-image study only.
     Config("avif-s6-autotile", "avif", 6, extra=("--autotiling",), rd=False),
     # AVIF grid of independently coded 2048x2048 cells: positive control for the seam detector

@@ -28,6 +28,10 @@ PAIRS = [
     ("slow (cjxl e9 vs avifenc s4)", "jxl-e9", "avif-s4"),
     ("AVIF 12-bit (cjxl e7 vs avifenc s6 -d 12)", "jxl-e7", "avif-s6-12bit"),
     ("AVIF tune=ssimulacra2 (cjxl e7 vs avifenc s6)", "jxl-e7", "avif-s6-tssim2"),
+    ("AVIF 8-bit 4:4:4 (cjxl e7 vs avifenc s6 -d 8)", "jxl-e7", "avif-s6-8bit"),
+    ("AVIF 8-bit 4:2:0 (cjxl e7 vs avifenc s6 -d 8 -y 420)", "jxl-e7", "avif-s6-8bit-420"),
+    ("AVIF 10-bit 4:2:0 (cjxl e7 vs avifenc s6 -y 420)", "jxl-e7", "avif-s6-420"),
+    ("AVIF 12-bit 4:2:0 (cjxl e7 vs avifenc s6 -d 12 -y 420)", "jxl-e7", "avif-s6-12bit-420"),
 ]
 BOOTSTRAP = 4000
 # Primary anchor: libjpeg-turbo (results/jpeg_anchor.jsonl). Alternatives, for sensitivity.

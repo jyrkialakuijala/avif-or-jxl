@@ -11,6 +11,8 @@ PAIR_LABEL = {("jxl-e5", "avif-s8"): "fast: cjxl e5 vs avifenc s8",
 CFG_LABEL = {"jxl-e5": "cjxl -e 5", "jxl-e7": "cjxl -e 7 (default)", "jxl-e9": "cjxl -e 9",
              "avif-s8": "avifenc -s 8", "avif-s6": "avifenc -s 6 (default)", "avif-s4": "avifenc -s 4",
              "avif-s6-12bit": "avifenc -s 6 -d 12", "avif-s6-tssim2": "avifenc -s 6 -a tune=ssimulacra2",
+             "avif-s6-8bit": "avifenc -s 6 -d 8", "avif-s6-8bit-420": "avifenc -s 6 -d 8 -y 420",
+             "avif-s6-420": "avifenc -s 6 -y 420", "avif-s6-12bit-420": "avifenc -s 6 -d 12 -y 420",
              "avif-s6-autotile": "avifenc -s 6 --autotiling", "avif-s6-grid": "avifenc -s 6 -g 4x2 (grid)"}
 
 
@@ -82,6 +84,8 @@ def body(ctx, R):
 
     a("<h3>10-bit AVIF runs out of precision near q98</h3>")
     a(ceiling_table(ctx, R))
+
+    a(depth_section(ctx, R))
 
     a("<h3>What you get when you type <code>-q Q</code></h3>")
     a(nominal_table(ctx, R))
@@ -212,6 +216,46 @@ def per_image_table(ctx, R):
              "foliage, noisy night skies, city scenes). At q98 JPEG XL is smaller on every image, "
              "and the gap is largest on exactly the smooth images AVIF won at q85.</p>")
     return intro + "".join(h)
+
+
+DEPTH_GRID = [  # (config, bits, subsampling, AV1 profile)
+    ("avif-s6-8bit", 8, "4:4:4", "High"), ("avif-s6-8bit-420", 8, "4:2:0", "Main"),
+    ("avif-s6", 10, "4:4:4", "High"), ("avif-s6-420", 10, "4:2:0", "Main"),
+    ("avif-s6-12bit", 12, "4:4:4", "Professional"), ("avif-s6-12bit-420", 12, "4:2:0", "Professional"),
+]
+
+
+def depth_section(ctx, R):
+    s, comps = ctx["s"], ctx["s"]["comparisons"]
+    if not all(any(c["avif"] == cfg for c in comps) for cfg, *_ in DEPTH_GRID):
+        return ""
+    ceil = s["ceiling"]
+
+    def cell(cfg, m, t):
+        c = next((c for c in comps if c["jxl"] == "jxl-e7" and c["avif"] == cfg and c["metric"] == m and c["tier"] == t), None)
+        if not c or not c["n"]:
+            return "<td>not reached</td>"
+        miss = c["only_jxl_reaches"]
+        note = f'<br><span class="ci">{c["n"]} of {c["n"] + miss} images</span>' if miss else ""
+        val = R.fmt_ratio(c) if c["n"] >= 3 else f'{c["avif_over_jxl_geomean"]:.2f}× <span class="ci">(too few for a CI)</span>'
+        return f"<td>{val}{note}</td>"
+    h = ["<h3>AVIF bit depth and chroma subsampling</h3>"
+         "<p>The same comparison against cjxl e7 with avifenc s6 coding 8, 10 or 12 bits, with full (4:4:4) or "
+         "quarter-resolution (4:2:0) chroma. Ratios are AVIF bytes ÷ JPEG XL bytes at equal butteraugli 3-norm "
+         "(ssimulacra2 below). Images where AVIF cannot reach the target at any setting are left out, so those "
+         "ratios understate the AVIF penalty. The ceiling is the median quality at <code>-q 100</code>.</p>"
+         '<table><tr><th>AVIF</th><th>AV1 profile</th>' + "".join(f"<th>q{t}</th>" for t in TIERS)
+         + "<th>ceiling<br>butteraugli</th></tr>"]
+    for cfg, bits, sub, prof in DEPTH_GRID:
+        h.append(f'<tr><td style="white-space:nowrap">{bits}-bit {sub}</td><td>{prof}</td>' + "".join(cell(cfg, "ba_p3", t) for t in TIERS)
+                 + f'<td>{ceil[cfg]["ba_p3_median"]:.3f}</td></tr>')
+    h.append('<tr><th colspan="7" style="text-align:left">ssimulacra2-matched</th></tr>')
+    for cfg, bits, sub, prof in DEPTH_GRID:
+        h.append(f'<tr><td style="white-space:nowrap">{bits}-bit {sub}</td><td>{prof}</td>' + "".join(cell(cfg, "ssim2", t) for t in TIERS)
+                 + f'<td>{ceil[cfg]["ssim2_median"]:.1f}</td></tr>')
+    h.append("</table>")
+    h.append(ctx.get("depth_prose", ""))
+    return "".join(h)
 
 
 def ceiling_table(ctx, R):
@@ -406,7 +450,9 @@ def prose(ctx, R):
         f"<li><b>Slower AVIF settings narrow the gap.</b> cjxl e9 vs avifenc s4: "
         + ", ".join(f"q{t} {slow[t]['avif_over_jxl_geomean']:.2f}×" for t in TIERS) + ". "
         f"<b>12-bit AVIF</b> does better still ({', '.join(f'q{t} {b12[t]['avif_over_jxl_geomean']:.2f}×' for t in TIERS)}), "
-        "but needs AV1's Professional profile, which fewer decoders support.</li>"
+        "but needs AV1's Professional profile, which fewer decoders support. AVIF in the widely supported Main profile "
+        "(10-bit 4:2:0) does worse than the 4:4:4 default used here, and 8-bit AVIF cannot reach q85 on most images "
+        "(see “AVIF bit depth and chroma subsampling”).</li>"
         "<li><b>Primary comparison and multiplicity.</b> Declared in advance: default speeds, both metrics, four quality levels "
         "(8 tests, Holm-corrected). Adjusted p-values (butteraugli / ssimulacra2): "
         + ", ".join(f"q{t} {c[t]['t_p_holm_primary']:.2g} / {cs[t]['t_p_holm_primary']:.2g}" for t in TIERS) + ".</li>"
@@ -432,6 +478,7 @@ def prose(ctx, R):
         "avifenc chooses AV1 tiling from the thread count by default, so its output (size and quality) depends slightly on "
         "how many threads it is given; JPEG XL output does not.",
     ]
+    p["depth_prose"] = depth_prose(ctx)
     p["anchor_prose"] = anchor_prose(ctx)
     p["speed_prose"] = speed_prose(ctx)
     p.update(large_prose(ctx, R))
@@ -446,6 +493,35 @@ def _equiv_q(anchor, m, value):
         if min(a, b) <= value <= max(a, b) and a != b:
             return lo["q"] + (hi["q"] - lo["q"]) * (value - a) / (b - a)
     return None
+
+
+def depth_prose(ctx):
+    s = ctx["s"]
+    comps = s["comparisons"]
+    if not any(c["avif"] == "avif-s6-8bit" for c in comps):
+        return ""
+    g = lambda a, m, t: next(c for c in comps if c["jxl"] == "jxl-e7" and c["avif"] == a and c["metric"] == m and c["tier"] == t)  # noqa: E731
+    ce = s["ceiling"]
+    t85 = s["targets"]["ba_p3"]["85"]
+    miss85 = g("avif-s6-8bit", "ba_p3", 85)["only_jxl_reaches"]
+    r = lambda a: ", ".join(f"q{t} {g(a, 'ba_p3', t)['avif_over_jxl_geomean']:.2f}×" for t in TIERS)  # noqa: E731
+    miss = lambda a: ", ".join(str(g(a, "ba_p3", t)["only_jxl_reaches"]) for t in TIERS)  # noqa: E731
+    return (
+        "<ul>"
+        f"<li><b>8-bit AVIF cannot hold PQ HDR at these qualities.</b> Even at <code>-q 100</code> the median butteraugli "
+        f"3-norm is {ce['avif-s6-8bit']['ba_p3_median']:.2f}, worse than the q85 target ({t85:.2f}); {miss85} of 24 images never "
+        "reach q85. This is a property of the format choice, not of the encoder: converting the source to 8-bit BT.2020 "
+        "YCbCr and back, with no compression at all, gives the same numbers (e.g. butteraugli 1.26 / ssimulacra2 84.0 on "
+        "<i>lilienstein</i>, exactly what <code>-q 100</code> reaches). The PQ curve spreads 0–10000 nits over the code "
+        "values, so 8 bits leave visible steps. The few ratios shown for 8-bit come from the easiest images only.</li>"
+        f"<li><b>4:2:0 costs bits at every quality level here.</b> 10-bit 4:2:0 vs JPEG XL: {r('avif-s6-420')} "
+        f"(images that never reach the level: {miss('avif-s6-420')}), against {r('avif-s6')} for 10-bit 4:4:4. Its ceiling "
+        f"is butteraugli {ce['avif-s6-420']['ba_p3_median']:.2f}, so q98 is out of reach for a third of the images. "
+        "This matters because 10-bit 4:2:0 is AV1's Main profile, the one most hardware and software decoders support. "
+        "Unlike typical SDR experience, 4:2:0 does not pay for itself even at q85 on this content.</li>"
+        f"<li><b>12-bit 4:2:0</b> sits between ({r('avif-s6-12bit-420')}) and is worse than 12-bit 4:4:4 at every level, "
+        "while needing the same Professional profile.</li>"
+        "</ul>")
 
 
 def anchor_prose(ctx):

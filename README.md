@@ -60,6 +60,7 @@ jpegli and libwebp v1.6.0 for the quality anchors.
 | JPEG XL fast / default / slow | `cjxl -e 5`, `-e 7`, `-e 9` |
 | AVIF fast / default / slow | `avifenc -s 8`, `-s 6`, `-s 4`, 10-bit, 4:4:4, `--cicp 9/16/9` |
 | AVIF 12-bit | `avifenc -s 6 -d 12` |
+| AVIF bit depth × subsampling | `avifenc -s 6`, `-d 8/10/12`, `-y 444/420` |
 | AVIF tuned for ssimulacra2 | `avifenc -s 6 -a tune=ssimulacra2` |
 
 With these versions avifenc uses libaom's `tune=iq` (its perceptual mode for still images)
@@ -149,6 +150,31 @@ How to read this:
   and favours JPEG XL by about 14% at 95 and 35% at 98.
 - **12-bit AVIF** is level with JPEG XL up to quality 95 and about 14% larger at 98. It
   needs AV1's Professional profile, which has narrower decoder support than 10-bit.
+
+### AVIF bit depth and chroma subsampling
+
+The default comparison uses 10-bit 4:4:4 AVIF. The same comparison was repeated for 8, 10
+and 12 bits, each with 4:4:4 and 4:2:0 (avifenc s6 vs cjxl e7, butteraugli-matched):
+
+| AVIF | AV1 profile | q85 | q90 | q95 | q98 | best reachable butteraugli |
+|---|---|---|---|---|---|---|
+| 8-bit 4:4:4 | High | 2.86× (8/24) | 2.44× (5/24) | 1.85× (2/24) | 1.69× (1/24) | 1.63 |
+| 8-bit 4:2:0 | Main | 2.26× (6/24) | 2.00× (3/24) | 1.57× (1/24) | none reach | 1.65 |
+| 10-bit 4:4:4 | High | 1.03× | 1.08× | 1.24× | 1.64× | 0.26 |
+| 10-bit 4:2:0 | Main | 1.07× | 1.16× (23/24) | 1.38× (21/24) | 1.76× (16/24) | 0.51 |
+| 12-bit 4:4:4 | Professional | 0.98× | 1.00× | 1.05× | 1.14× | 0.05 |
+| 12-bit 4:2:0 | Professional | 1.03× | 1.08× (23/24) | 1.16× (21/24) | 1.33× (18/24) | 0.41 |
+
+Ratios are AVIF bytes ÷ JPEG XL bytes; (n/24) is how many images AVIF can bring to that
+quality at all. The ratio covers only those images, so it understates the AVIF penalty.
+
+- **8-bit AVIF cannot store PQ HDR at these qualities.** Even `-q 100` stays worse than
+  the q85 target on 16 of 24 images. Converting the source to 8-bit BT.2020 YCbCr and back,
+  with no compression, gives the same error, so the limit is 8-bit PQ itself, not the encoder.
+- **4:2:0 costs bits at every level on this content**, including q85. This matters because
+  10-bit 4:2:0 (Main profile) is the AVIF variant with the widest decoder support.
+- **12-bit 4:2:0** is worse than 12-bit 4:4:4 at every level and needs the same
+  Professional profile.
 
 ### Speed
 
