@@ -468,7 +468,9 @@ def prose(ctx, R):
         "smooth sky images the corpus has; other content (portraits, product shots, screen content) may behave differently.",
         "Quality is judged by two metrics, not by people. Butteraugli was developed alongside JPEG XL and libjxl is tuned with it; "
         "ssimulacra2 also comes from the JPEG XL ecosystem, while libaom's default still-image mode (tune=iq) is documented as "
-        "guided by ssimulacra2. Conclusions are drawn only where both metrics agree.",
+        "guided by ssimulacra2, so each encoder is tuned towards one of the two metrics. Butteraugli 3-norm came out on top "
+        "in a thorough metric comparison within the ISO JPEG AIC-3 work (not yet published). Conclusions are drawn only "
+        "where both metrics agree.",
         "ssimulacra2 compresses the near-transparent range on PQ content (an invisible 14-bit requantisation scores ≈93.6), "
         "so it separates q95 from q98 poorly.",
         "Quality levels are anchored to libjpeg-turbo on SDR renditions. jpegli gives nearly the same levels and the same "

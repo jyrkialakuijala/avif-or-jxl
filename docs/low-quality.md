@@ -132,7 +132,11 @@ These are bigger here than in the main report.
   well above threshold, and the ranking of two different kinds of artefact (JPEG XL's
   blurring and ringing against AV1's smoothing and block-edge loss) is exactly what metrics
   disagree on. A viewing test with people would carry more weight than either metric here.
-- **Both metrics come from people associated with JPEG XL**, as noted in the main report.
+- **Metric provenance cuts both ways.** Butteraugli and ssimulacra2 both come from the JPEG
+  XL community, and libjxl is tuned with butteraugli. libaom's default still-image mode
+  (`tune=iq`) is tuned with ssimulacra2, though. Butteraugli 3-norm came out on top in a
+  thorough metric comparison within the ISO JPEG AIC-3 work (not yet published). That
+  comparison is about the high-quality range, so it says less about q70–80.
 - **Lower still is not covered.** Services often go below q70. The anchor sweep starts at
   libjpeg-turbo q70, and below it a JPEG-based definition of quality becomes less
   meaningful.

@@ -240,8 +240,11 @@ about them:
 - **Metric provenance.** Butteraugli was developed alongside JPEG XL, and libjxl's encoder
   is tuned with it. ssimulacra2 also comes from the JPEG XL ecosystem. On the other side,
   libaom documents its default still-image mode `tune=iq` as "guided by the SSIMULACRA 2
-  metric and subjective quality checks", and also offers `tune=ssimulacra2` outright. Both metrics are reported, the metric-tuned AVIF mode is tested separately,
-  and conclusions that hold under only one metric are labelled as such.
+  metric and subjective quality checks", and also offers `tune=ssimulacra2` outright. So
+  each format's encoder is tuned towards one of the two metrics. On independent grounds,
+  butteraugli 3-norm came out on top in a thorough metric comparison within the ISO JPEG
+  AIC-3 work (not yet published). Both metrics are reported, the metric-tuned AVIF mode is
+  tested separately, and conclusions that hold under only one metric are labelled as such.
 - **Quality anchor.** Defining quality levels via libjpeg-turbo on SDR renditions is a
   choice. jpegli and WebP are run as alternative anchors; the report shows how the ratio
   changes continuously with the quality level, so no conclusion rests on a sharp boundary.
