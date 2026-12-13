@@ -218,6 +218,20 @@ fastest AVIF setting is about 20% larger. The JPEG XL advantage reported above i
 high-quality effect. The corpus is HDR, while social media content is mostly 8-bit SDR,
 so treat the note as indicative.
 
+### Tuning AVIF's encoder options
+
+Two notes look at whether better libaom options change the picture:
+- [docs/avif-tune-iq.md](docs/avif-tune-iq.md) compares the tune modes and measures what each
+  setting of the default `tune=iq` contributes.
+- [docs/avif-flags.md](docs/avif-flags.md) tests the other flags and their combinations, and
+  checks the result on held-out images.
+
+On held-out images, `-a deltaq-mode=3 -a qm-min=0 -a qm-max=8` (optionally with
+`-a tune=ssimulacra2`) saves 6–12% of AVIF's bits at no extra encode time. That brings q85–90
+to a tie with default cjxl, while AVIF still needs 14–32% more bits at q95–98. It also lowers the
+best quality avifenc reaches short of lossless. JPEG XL's options were not tuned in the same
+way.
+
 ## Possible sources of bias
 
 A comparison like this can tilt without anyone intending it. Known risks, and what is done
@@ -260,6 +274,9 @@ scripts/build_deps.sh && scripts/build_tools.sh   # pinned codecs, metrics, deco
 .venv/bin/python scripts/run_memory.py             # peak encoder memory
 .venv/bin/python scripts/make_report.py            # report/index.html
 .venv/bin/python scripts/make_pdf.py               # report/report.pdf (needs Chrome or Chromium)
+.venv/bin/python scripts/explore_avif.py --family tune -j 1    # AVIF option exploration (also: flags, combo)
+.venv/bin/python scripts/analyze_explore.py --family any --split tune   # (and --split holdout, --split all --jxl)
+.venv/bin/python scripts/make_explore_docs.py      # tables in docs/avif-tune-iq.md, docs/avif-flags.md
 python3 tests/test_rng.py                          # RNG: Python mirror matches src/rng.h
 ```
 
