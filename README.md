@@ -250,7 +250,25 @@ way.
 - [docs/web-image-quality.md](docs/web-image-quality.md) measures the images that 100 websites
   serve: format, size, bits per pixel, and the JPEG/WebP quality read from the files. 57
   sites could be measured. The median site serves JPEG at about quality 85, and WebP mostly
-  at cwebp's default of 80.
+  at cwebp's default of 80. Estimated two ways, the median served JPEG scores about
+  ssimulacra2 80, just below this study's q85 tier.
+
+### 8-bit SDR images
+
+[docs/sdr.md](docs/sdr.md) repeats the comparison on 50 8-bit images: Kodak, downscaled
+camera photos, and synthetic text and graphics.
+- **Up to q85 the result is split.** ssimulacra2 gives AVIF about 10% fewer bits, while
+  butteraugli gives JPEG XL up to 12% fewer.
+- **From q90 up,** JPEG XL is ahead on both metrics. 8-bit AVIF cannot reach the q98
+  butteraugli tier on 39 of 50 images.
+- **On text and graphics,** AVIF needs a third to two thirds of JPEG XL's bits.
+
+[docs/checklist-results.md](docs/checklist-results.md) covers:
+- small-file overhead: about 270 bytes more for AVIF;
+- determinism: AVIF output changes between 1 and more encoder threads;
+- decoder memory: AVIF needs about twice JPEG XL's working memory at 8192×4096;
+- predictability of the quality setting, and hitting a target file size;
+- code size.
 
 ### What else a codec benchmark should cover
 
@@ -258,8 +276,7 @@ way.
 when choosing an image codec, from density and speed to attack surface and long-term
 preservation. For each it says why it matters, how to measure it, and how far this project
 covers it. The main gaps are a viewing test with people, generation loss, progressive
-previews, lossless JPEG recompression, decode memory, and implementation and specification
-complexity.
+previews, lossless JPEG recompression, and specification complexity.
 
 ## Possible sources of bias
 
@@ -312,6 +329,10 @@ scripts/build_deps.sh && scripts/build_tools.sh   # pinned codecs, metrics, deco
 .venv/bin/python scripts/make_explore_docs.py      # tables in docs/avif-tune-iq.md, docs/avif-flags.md
 .venv/bin/python scripts/run_archive.py && .venv/bin/python scripts/analyze_archive.py   # docs/archiving.md
 .venv/bin/python scripts/web_survey.py && .venv/bin/python scripts/web_analyze.py     # docs/web-image-quality.md (network)
+.venv/bin/python -I scripts/estimate_web_jpeg_ssim2.py && .venv/bin/python scripts/show_web_jpeg_quality.py   # served-JPEG ssimulacra2
+.venv/bin/python scripts/make_sdr_corpus.py && .venv/bin/python scripts/run_sdr.py -j 1 && .venv/bin/python scripts/analyze_sdr.py   # docs/sdr.md
+.venv/bin/python scripts/run_checklist_encodes.py small determinism memory && .venv/bin/python scripts/analyze_sdr.py --set small   # docs/checklist-results.md
+.venv/bin/python scripts/analyze_checklist.py --set hdr && .venv/bin/python scripts/analyze_checklist.py --set sdr && .venv/bin/python scripts/code_size.py
 python3 tests/test_rng.py                          # RNG: Python mirror matches src/rng.h
 ```
 

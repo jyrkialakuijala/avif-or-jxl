@@ -1,0 +1,29 @@
+{
+ "source_lines": {
+  "libjxl decoder and shared": 42753,
+  "libjxl encoder (incl. butteraugli)": 35180,
+  "highway (SIMD library, used by libjxl)": 94773,
+  "brotli decoder + common": 12915,
+  "libavif": 24330,
+  "dav1d C": 44554,
+  "dav1d assembly, x86": 156997,
+  "dav1d assembly, arm": 66043,
+  "dav1d assembly, loongarch": 20155,
+  "dav1d assembly, riscv": 7102,
+  "libaom av1/decoder": 10701,
+  "libaom av1/common": 131088,
+  "libaom av1/encoder": 185373,
+  "libaom aom_dsp": 94988
+ },
+ "text_bytes_x86_64": {
+  "libjxl decoder-side objects": 2187419,
+  "libjxl encoder-side objects": 4689973,
+  "highway": 33283,
+  "brotli decoder + common": 174141,
+  "libjxl colour management (optional for decoding)": 209450,
+  "dav1d": 2016886,
+  "libavif own objects": 240365,
+  "libyuv inside libavif.a": 922388,
+  "libaom (encoder and decoder)": 8509967
+ }
+}

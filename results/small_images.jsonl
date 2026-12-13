@@ -1,0 +1,12 @@
+{"kind": "minimal", "size": 1, "format": "jxl lossy", "bytes": 34}
+{"kind": "minimal", "size": 1, "format": "jxl lossless", "bytes": 23}
+{"kind": "minimal", "size": 1, "format": "avif lossy", "bytes": 303}
+{"kind": "minimal", "size": 1, "format": "avif lossless", "bytes": 293}
+{"kind": "minimal", "size": 1, "format": "jpeg", "bytes": 283}
+{"kind": "minimal", "size": 1, "format": "webp lossy", "bytes": 44}
+{"kind": "minimal", "size": 8, "format": "jxl lossy", "bytes": 33}
+{"kind": "minimal", "size": 8, "format": "jxl lossless", "bytes": 26}
+{"kind": "minimal", "size": 8, "format": "avif lossy", "bytes": 304}
+{"kind": "minimal", "size": 8, "format": "avif lossless", "bytes": 294}
+{"kind": "minimal", "size": 8, "format": "jpeg", "bytes": 283}
+{"kind": "minimal", "size": 8, "format": "webp lossy", "bytes": 44}

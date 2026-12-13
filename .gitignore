@@ -4,6 +4,7 @@ corpus/download/
 corpus/hdr/
 corpus/hdr8k/
 corpus/sdr/
+corpus/sdr-photo/
 work/
 __pycache__/
 *.pyc

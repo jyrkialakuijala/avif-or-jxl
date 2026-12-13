@@ -21,6 +21,12 @@ Each site counts once: per-site medians and shares, then the median or mean over
     about 92 for images 2000 pixels and larger.
   - **Extremes:** some sites serve quality-100 thumbnails at 10–16 bits per pixel (Corriere
     della Sera, the University of Cape Town).
+- **JPEG quality in ssimulacra2** (estimated two ways, see
+  [What the served JPEGs score](#what-the-served-jpegs-score)):
+  - **Median:** about 80, below the study's q85 tier (82.7).
+  - **Quartiles:** about 73 and 87.
+  - **By subsampling:** 4:2:0 files (median quality 80) score about 77, and 4:4:4 files
+    (median quality 94) about 89.
 - **WebP quality.** Most sites use `cwebp`'s default quality, 80 (the median over 34 sites
   is 80; the range is 55–100).
 - **Bits per pixel fall with image size**, as expected:
@@ -46,6 +52,70 @@ Each site counts once: per-site medians and shares, then the median or mean over
   where the median site's JPEGs sit (85), and where its larger images go (around 90).
   Thumbnails and lower-quality sites sit below it; for those, see
   [low-quality.md](low-quality.md).
+
+## What the served JPEGs score
+
+A served image has no original, so its ssimulacra2 can only be estimated. Each JPEG was
+matched against the libjpeg-turbo encodes of the 50-image [SDR corpus](sdr.md), using
+the curves with the same chroma subsampling, in two independent ways
+(`scripts/estimate_web_jpeg_ssim2.py`):
+
+- **From quality:** the quality read from the file's quantisation tables, looked up on
+  each corpus image's ssimulacra2-against-quality curve.
+- **From bits per pixel:** the file size without EXIF, XMP, ICC profiles and comments,
+  looked up on each corpus image's ssimulacra2-against-bpp curve.
+
+The estimate for a file is the median over the 50 corpus images.
+
+| | files | median quality | from quality | from bpp | site median, from quality | site median, from bpp |
+|---|---|---|---|---|---|---|
+| all JPEGs | 1020 | 85 | 79.9 | 82.3 | 79.9 | 80.9 |
+| 4:2:0 | 653 | 80 | 76.7 | 77.8 | 79.9 | 78.7 |
+| 4:4:4 | 358 | 94 | 89.3 | 89.3 | 91.4 | 88.5 |
+
+**Agreement.** The two methods agree within 2.5 points over all files and within each
+subsampling group. By image size they agree only at 500–999 px, the corpus's own size.
+
+| longest side | from quality | from bpp |
+|---|---|---|
+| 32–199 px | 79.9 | 90.0 |
+| 200–499 px | 79.9 | 82.8 |
+| 500–999 px | 79.9 | 79.7 |
+| 1000–1999 px | 79.9 | 71.2 |
+| 2000 px and up | 84.9 | 68.2 |
+
+Thumbnails have more detail per pixel, so they need more bits for the same quality, and
+the bpp method overrates them. Large images have less detail per pixel, so it underrates
+them. The quality-based estimate is the more reliable one by size.
+
+**Single files.** For one file the two methods differ by about ±10 (p10 −9.9, p90 +11.1),
+so only the medians are solid.
+
+**Percentiles over files.** These are the estimates from quality; the bpp method gives
+70.4 / 82.3 / 88.5.
+
+| percentile | ssimulacra2 | libjpeg setting with that corpus median | how common on the web |
+|---|---|---|---|
+| 10th | 63 | | |
+| 25th | 73 | q75 4:2:0 | the most common setting (107 files) |
+| median | 80 | q85 4:2:0 | 72 files |
+| 75th | 87 | q95 4:2:0, or q92 4:4:4 | q94, 4:2:0 or 4:4:4: 61 files |
+| 90th | 93 | | |
+
+**Relation to the study's tiers.**
+- The median web JPEG (about 80) sits below the study's q85 tier (82.7).
+- The 75th percentile (about 87) sits between the q90 and q95 tiers.
+- Roughly the top third of served JPEGs falls inside the 85–98 range the study covers.
+
+**What the levels look like.** Each sheet below shows a 192×192 region, enlarged 2×: the
+original, then q75 / q85 / q95 at 4:2:0, then q92 at 4:4:4
+(`scripts/show_web_jpeg_quality.py`). The region is the part of each image that the
+median setting changes most, so it shows the defects more than a random area would.
+
+![kodim04 at the web's quality percentiles](img/web-jpeg-quality/kodim04.png)
+![kodim23 at the web's quality percentiles](img/web-jpeg-quality/kodim23.png)
+![ic_cathedral at the web's quality percentiles](img/web-jpeg-quality/ic_cathedral.png)
+![syn_photo_caption at the web's quality percentiles](img/web-jpeg-quality/syn_photo_caption.png)
 
 ## Method
 

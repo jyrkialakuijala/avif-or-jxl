@@ -1,0 +1,200 @@
+{
+ "kodim04": {
+  "crop_xy": [
+   192,
+   16
+  ],
+  "crop": 192,
+  "settings": [
+   {
+    "setting": "q75 4:2:0",
+    "percentile": "25th percentile",
+    "ssim2": 71.1,
+    "bpp": 1.14
+   },
+   {
+    "setting": "q85 4:2:0",
+    "percentile": "median",
+    "ssim2": 78.4,
+    "bpp": 1.6
+   },
+   {
+    "setting": "q95 4:2:0",
+    "percentile": "75th percentile",
+    "ssim2": 87.4,
+    "bpp": 3.02
+   },
+   {
+    "setting": "q92 4:4:4",
+    "percentile": "75th pct., 4:4:4",
+    "ssim2": 87.1,
+    "bpp": 2.8
+   }
+  ]
+ },
+ "kodim23": {
+  "crop_xy": [
+   96,
+   176
+  ],
+  "crop": 192,
+  "settings": [
+   {
+    "setting": "q75 4:2:0",
+    "percentile": "25th percentile",
+    "ssim2": 76.7,
+    "bpp": 0.83
+   },
+   {
+    "setting": "q85 4:2:0",
+    "percentile": "median",
+    "ssim2": 82.1,
+    "bpp": 1.18
+   },
+   {
+    "setting": "q95 4:2:0",
+    "percentile": "75th percentile",
+    "ssim2": 88.0,
+    "bpp": 2.36
+   },
+   {
+    "setting": "q92 4:4:4",
+    "percentile": "75th pct., 4:4:4",
+    "ssim2": 88.2,
+    "bpp": 2.24
+   }
+  ]
+ },
+ "kodim08": {
+  "crop_xy": [
+   96,
+   256
+  ],
+  "crop": 192,
+  "settings": [
+   {
+    "setting": "q75 4:2:0",
+    "percentile": "25th percentile",
+    "ssim2": 74.9,
+    "bpp": 2.04
+   },
+   {
+    "setting": "q85 4:2:0",
+    "percentile": "median",
+    "ssim2": 80.8,
+    "bpp": 2.69
+   },
+   {
+    "setting": "q95 4:2:0",
+    "percentile": "75th percentile",
+    "ssim2": 89.0,
+    "bpp": 4.5
+   },
+   {
+    "setting": "q92 4:4:4",
+    "percentile": "75th pct., 4:4:4",
+    "ssim2": 88.0,
+    "bpp": 4.26
+   }
+  ]
+ },
+ "ic_cathedral": {
+  "crop_xy": [
+   400,
+   96
+  ],
+  "crop": 192,
+  "settings": [
+   {
+    "setting": "q75 4:2:0",
+    "percentile": "25th percentile",
+    "ssim2": 72.1,
+    "bpp": 1.21
+   },
+   {
+    "setting": "q85 4:2:0",
+    "percentile": "median",
+    "ssim2": 78.6,
+    "bpp": 1.68
+   },
+   {
+    "setting": "q95 4:2:0",
+    "percentile": "75th percentile",
+    "ssim2": 86.8,
+    "bpp": 3.16
+   },
+   {
+    "setting": "q92 4:4:4",
+    "percentile": "75th pct., 4:4:4",
+    "ssim2": 87.6,
+    "bpp": 3.2
+   }
+  ]
+ },
+ "syn_photo_caption": {
+  "crop_xy": [
+   240,
+   672
+  ],
+  "crop": 192,
+  "settings": [
+   {
+    "setting": "q75 4:2:0",
+    "percentile": "25th percentile",
+    "ssim2": 74.4,
+    "bpp": 0.73
+   },
+   {
+    "setting": "q85 4:2:0",
+    "percentile": "median",
+    "ssim2": 79.8,
+    "bpp": 1.03
+   },
+   {
+    "setting": "q95 4:2:0",
+    "percentile": "75th percentile",
+    "ssim2": 85.2,
+    "bpp": 1.9
+   },
+   {
+    "setting": "q92 4:4:4",
+    "percentile": "75th pct., 4:4:4",
+    "ssim2": 89.3,
+    "bpp": 1.85
+   }
+  ]
+ },
+ "syn_gradient_sky": {
+  "crop_xy": [
+   1056,
+   144
+  ],
+  "crop": 192,
+  "settings": [
+   {
+    "setting": "q75 4:2:0",
+    "percentile": "25th percentile",
+    "ssim2": 78.7,
+    "bpp": 0.09
+   },
+   {
+    "setting": "q85 4:2:0",
+    "percentile": "median",
+    "ssim2": 83.9,
+    "bpp": 0.11
+   },
+   {
+    "setting": "q95 4:2:0",
+    "percentile": "75th percentile",
+    "ssim2": 87.3,
+    "bpp": 0.34
+   },
+   {
+    "setting": "q92 4:4:4",
+    "percentile": "75th pct., 4:4:4",
+    "ssim2": 87.6,
+    "bpp": 0.27
+   }
+  ]
+ }
+}

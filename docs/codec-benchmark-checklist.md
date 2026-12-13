@@ -19,7 +19,7 @@ differently: a photo archive, a news site and a phone camera care about differen
   means different things in different encoders.
 
 **Here:** yes. This is the main report, at quality 85–98, with q70–80 in
-[low-quality.md](low-quality.md).
+[low-quality.md](low-quality.md), and on 8-bit SDR images in [sdr.md](sdr.md).
 
 ### 2. Density across the whole quality range
 
@@ -36,7 +36,7 @@ quality varies widely between images, either some images come out visibly bad or
 setting has to be raised for all of them.
 **How:** for one nominal setting, the spread of metric scores over images (for example the
 10th and 90th percentiles), and the bits spent.
-**Here:** partly. The report shows p10/p90 at nominal `-q` settings.
+**Here:** yes, in [checklist-results.md](checklist-results.md), for HDR and SDR.
 
 ### 4. Worst-case local error
 
@@ -56,7 +56,8 @@ the failures, not the average.
 - A corpus that deliberately includes hard content: smooth gradients, film grain and noise,
   text and line art, skin, saturated colours, dark scenes, high dynamic range.
 
-**Here:** partly. Per-image tables exist, but the corpus is HDR panoramas only.
+**Here:** partly. Per-image tables exist for the HDR panoramas and the 50-image SDR corpus
+([sdr.md](sdr.md), split into photos and text and graphics).
 
 ### 6. Highest reachable quality, and lossless
 
@@ -77,7 +78,7 @@ bytes of fixed overhead is nothing for a photo but a large share of a 2 KB thumb
 the [web survey](web-image-quality.md) shows how many served images are that small.
 **How:** the size of the smallest valid file, the header and container bytes of typical
 files, and density on images of 32–256 pixels.
-**Here:** no.
+**Here:** yes, in [checklist-results.md](checklist-results.md): minimal files and thumbnails at 64–256 px.
 
 ### 8. Agreement with human judgement
 
@@ -124,7 +125,7 @@ scrolling smoothness in galleries and battery use.
 
 **Why:** phones, browsers with many images open, serverless limits, very large images.
 **How:** peak resident memory for encode and decode, at typical and very large image sizes.
-**Here:** partly. Encode memory is measured; decode memory is not.
+**Here:** yes. Encode memory is in the main report, and decode memory is in [checklist-results.md](checklist-results.md).
 
 ### 13. Speed against density
 
@@ -162,8 +163,7 @@ with the same region encoded alone, and format limits.
 reproducible builds, and makes bugs reproducible.
 **How:** compare output bytes across thread counts, machines, CPU instruction sets and
 library versions.
-**Here:** partly. Thread counts are checked: JPEG XL output is identical across them, while
-AVIF's changes slightly.
+**Here:** yes, in [checklist-results.md](checklist-results.md): repeats, encoder and decoder thread counts, and two AV1 decoders.
 
 ### 17. Predictability of the quality setting
 
@@ -171,7 +171,7 @@ AVIF's changes slightly.
 search for the right setting with several encodes per image, which multiplies the cost.
 **How:** the spread of metric scores at a fixed setting (see 3), and how well the setting
 predicts the score image by image.
-**Here:** partly (nominal-setting table in the report).
+**Here:** yes, in [checklist-results.md](checklist-results.md), as the margin cost of a fixed setting.
 
 ### 18. Hitting a target file size
 
@@ -181,7 +181,7 @@ without several trial encodes, is a different question from how predictable its 
 setting is.
 **How:** the error between the requested and the actual size, and the number of encodes
 needed, for a range of targets.
-**Here:** no.
+**Here:** yes, in [checklist-results.md](checklist-results.md), as encodes needed by bisection.
 
 ### 19. Generation loss
 
@@ -293,7 +293,8 @@ browsers and embedded devices.
 
 A smaller codebase is not automatically better: some complexity buys compression or speed.
 The question is what each part of the complexity buys. State the counting rules.
-**Here:** no.
+**Here:** partly, in [checklist-results.md](checklist-results.md): source lines and machine code. Dependencies and WebAssembly
+size are not measured.
 
 ### 30. Specification complexity
 
