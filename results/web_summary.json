@@ -1,0 +1,12 @@
+{
+ "sites": 100,
+ "sites_with_images": 57,
+ "images": 3356,
+ "by_format": {
+  "png": 251,
+  "avif": 947,
+  "jpeg": 1006,
+  "webp": 1143,
+  "gif": 9
+ }
+}

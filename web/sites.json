@@ -1,0 +1,602 @@
+[
+ {
+  "url": "https://www.zalando.de/",
+  "category": "e-commerce",
+  "country": "Germany",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.amazon.com/",
+  "category": "e-commerce",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.alibaba.com/",
+  "category": "e-commerce",
+  "country": "China",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.aliexpress.com/",
+  "category": "e-commerce",
+  "country": "China",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.ebay.com/",
+  "category": "e-commerce",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.etsy.com/",
+  "category": "e-commerce",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.ikea.com/se/sv/",
+  "category": "e-commerce",
+  "country": "Sweden",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.rakuten.co.jp/",
+  "category": "e-commerce",
+  "country": "Japan",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.mercadolibre.com.mx/",
+  "category": "e-commerce",
+  "country": "Mexico",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.flipkart.com/",
+  "category": "e-commerce",
+  "country": "India",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.jumia.com.ng/",
+  "category": "e-commerce",
+  "country": "Nigeria",
+  "continent": "Africa"
+ },
+ {
+  "url": "https://www.takealot.com/",
+  "category": "e-commerce",
+  "country": "South Africa",
+  "continent": "Africa"
+ },
+ {
+  "url": "https://www.otto.de/",
+  "category": "e-commerce",
+  "country": "Germany",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.asos.com/",
+  "category": "e-commerce",
+  "country": "UK",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www2.hm.com/en_gb/index.html",
+  "category": "e-commerce",
+  "country": "Sweden",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.zara.com/es/",
+  "category": "e-commerce",
+  "country": "Spain",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.bol.com/nl/nl/",
+  "category": "e-commerce",
+  "country": "Netherlands",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://allegro.pl/",
+  "category": "e-commerce",
+  "country": "Poland",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.trendyol.com/",
+  "category": "e-commerce",
+  "country": "Turkey",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.noon.com/uae-en/",
+  "category": "e-commerce",
+  "country": "UAE",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.walmart.com/",
+  "category": "e-commerce",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.coupang.com/",
+  "category": "e-commerce",
+  "country": "South Korea",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.magazineluiza.com.br/",
+  "category": "e-commerce",
+  "country": "Brazil",
+  "continent": "South America"
+ },
+ {
+  "url": "https://www.falabella.com/falabella-cl",
+  "category": "e-commerce",
+  "country": "Chile",
+  "continent": "South America"
+ },
+ {
+  "url": "https://www.catch.com.au/",
+  "category": "e-commerce",
+  "country": "Australia",
+  "continent": "Oceania"
+ },
+ {
+  "url": "https://www.apple.com/",
+  "category": "e-commerce",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.samsung.com/",
+  "category": "e-commerce",
+  "country": "South Korea",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.facebook.com/",
+  "category": "social",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.instagram.com/",
+  "category": "social",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.pinterest.com/",
+  "category": "social",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.reddit.com/",
+  "category": "social",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.flickr.com/explore",
+  "category": "social",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://unsplash.com/",
+  "category": "social",
+  "country": "Canada",
+  "continent": "North America"
+ },
+ {
+  "url": "https://vk.com/",
+  "category": "social",
+  "country": "Russia",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.deviantart.com/",
+  "category": "social",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.weibo.com/",
+  "category": "social",
+  "country": "China",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.washingtonpost.com/",
+  "category": "news",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.nytimes.com/",
+  "category": "news",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.theguardian.com/international",
+  "category": "news",
+  "country": "UK",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.bbc.com/",
+  "category": "news",
+  "country": "UK",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.spiegel.de/",
+  "category": "news",
+  "country": "Germany",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.lemonde.fr/",
+  "category": "news",
+  "country": "France",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://elpais.com/",
+  "category": "news",
+  "country": "Spain",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.corriere.it/",
+  "category": "news",
+  "country": "Italy",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.asahi.com/",
+  "category": "news",
+  "country": "Japan",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.scmp.com/",
+  "category": "news",
+  "country": "Hong Kong",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://timesofindia.indiatimes.com/",
+  "category": "news",
+  "country": "India",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.aljazeera.com/",
+  "category": "news",
+  "country": "Qatar",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www1.folha.uol.com.br/",
+  "category": "news",
+  "country": "Brazil",
+  "continent": "South America"
+ },
+ {
+  "url": "https://www.clarin.com/",
+  "category": "news",
+  "country": "Argentina",
+  "continent": "South America"
+ },
+ {
+  "url": "https://www.eluniversal.com.mx/",
+  "category": "news",
+  "country": "Mexico",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.news24.com/",
+  "category": "news",
+  "country": "South Africa",
+  "continent": "Africa"
+ },
+ {
+  "url": "https://nation.africa/kenya",
+  "category": "news",
+  "country": "Kenya",
+  "continent": "Africa"
+ },
+ {
+  "url": "https://www.abc.net.au/news",
+  "category": "news",
+  "country": "Australia",
+  "continent": "Oceania"
+ },
+ {
+  "url": "https://www.nzherald.co.nz/",
+  "category": "news",
+  "country": "New Zealand",
+  "continent": "Oceania"
+ },
+ {
+  "url": "https://www.cbc.ca/news",
+  "category": "news",
+  "country": "Canada",
+  "continent": "North America"
+ },
+ {
+  "url": "https://yle.fi/",
+  "category": "news",
+  "country": "Finland",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://nos.nl/",
+  "category": "news",
+  "country": "Netherlands",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.straitstimes.com/",
+  "category": "news",
+  "country": "Singapore",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.kompas.com/",
+  "category": "news",
+  "country": "Indonesia",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.dawn.com/",
+  "category": "news",
+  "country": "Pakistan",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.premiumtimesng.com/",
+  "category": "news",
+  "country": "Nigeria",
+  "continent": "Africa"
+ },
+ {
+  "url": "https://www.ahram.org.eg/",
+  "category": "news",
+  "country": "Egypt",
+  "continent": "Africa"
+ },
+ {
+  "url": "https://www.eltiempo.com/",
+  "category": "news",
+  "country": "Colombia",
+  "continent": "South America"
+ },
+ {
+  "url": "https://www.mit.edu/",
+  "category": "education",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.ox.ac.uk/",
+  "category": "education",
+  "country": "UK",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://ethz.ch/en.html",
+  "category": "education",
+  "country": "Switzerland",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.u-tokyo.ac.jp/en/",
+  "category": "education",
+  "country": "Japan",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.tsinghua.edu.cn/en/",
+  "category": "education",
+  "country": "China",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://nus.edu.sg/",
+  "category": "education",
+  "country": "Singapore",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.uct.ac.za/",
+  "category": "education",
+  "country": "South Africa",
+  "continent": "Africa"
+ },
+ {
+  "url": "https://www.uonbi.ac.ke/",
+  "category": "education",
+  "country": "Kenya",
+  "continent": "Africa"
+ },
+ {
+  "url": "https://jornal.usp.br/",
+  "category": "education",
+  "country": "Brazil",
+  "continent": "South America"
+ },
+ {
+  "url": "https://www.unam.mx/",
+  "category": "education",
+  "country": "Mexico",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.sydney.edu.au/",
+  "category": "education",
+  "country": "Australia",
+  "continent": "Oceania"
+ },
+ {
+  "url": "https://www.iitb.ac.in/",
+  "category": "education",
+  "country": "India",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.helsinki.fi/en",
+  "category": "education",
+  "country": "Finland",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.khanacademy.org/",
+  "category": "education",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://en.wikipedia.org/wiki/Main_Page",
+  "category": "education",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.metmuseum.org/",
+  "category": "culture",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.louvre.fr/",
+  "category": "culture",
+  "country": "France",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.britishmuseum.org/",
+  "category": "culture",
+  "country": "UK",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.rijksmuseum.nl/en",
+  "category": "culture",
+  "country": "Netherlands",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.moma.org/",
+  "category": "culture",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.museodelprado.es/",
+  "category": "culture",
+  "country": "Spain",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.uffizi.it/",
+  "category": "culture",
+  "country": "Italy",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.npm.gov.tw/en/",
+  "category": "culture",
+  "country": "Taiwan",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.tnm.jp/",
+  "category": "culture",
+  "country": "Japan",
+  "continent": "Asia"
+ },
+ {
+  "url": "https://www.artic.edu/",
+  "category": "culture",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.europeana.eu/en",
+  "category": "culture",
+  "country": "EU",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://zeitzmocaa.museum/",
+  "category": "culture",
+  "country": "South Africa",
+  "continent": "Africa"
+ },
+ {
+  "url": "https://www.nationalgeographic.com/",
+  "category": "culture",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.nma.gov.au/",
+  "category": "culture",
+  "country": "Australia",
+  "continent": "Oceania"
+ },
+ {
+  "url": "https://www.mnba.gob.ar/",
+  "category": "culture",
+  "country": "Argentina",
+  "continent": "South America"
+ },
+ {
+  "url": "https://www.gov.uk/",
+  "category": "government",
+  "country": "UK",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.nasa.gov/",
+  "category": "government",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.who.int/",
+  "category": "government",
+  "country": "International",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.booking.com/",
+  "category": "travel",
+  "country": "Netherlands",
+  "continent": "Europe"
+ },
+ {
+  "url": "https://www.airbnb.com/",
+  "category": "travel",
+  "country": "USA",
+  "continent": "North America"
+ },
+ {
+  "url": "https://www.tripadvisor.com/",
+  "category": "travel",
+  "country": "USA",
+  "continent": "North America"
+ }
+]

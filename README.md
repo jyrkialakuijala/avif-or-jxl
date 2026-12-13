@@ -232,6 +232,19 @@ to a tie with default cjxl, while AVIF still needs 14–32% more bits at q95–9
 best quality avifenc reaches short of lossless. JPEG XL's options were not tuned in the same
 way.
 
+### Archiving and what websites serve
+
+- [docs/archiving.md](docs/archiving.md) looks at the worst error anywhere in the image
+  (butteraugli max-norm), which is what matters for archiving, and at lossless sizes. For
+  the same worst-case error, default AVIF needs 1.75–1.9× the bits of default JPEG XL.
+  10-bit AVIF levels off at a median max-norm of 0.70. JPEG XL stores the 16-bit source
+  exactly; AV1 cannot, and at equal 10- or 12-bit precision AVIF's lossless files are 1.39×
+  larger.
+- [docs/web-image-quality.md](docs/web-image-quality.md) measures the images that 100 websites
+  serve: format, size, bits per pixel, and the JPEG/WebP quality read from the files. 57
+  sites could be measured. The median site serves JPEG at about quality 85, and WebP mostly
+  at cwebp's default of 80.
+
 ## Possible sources of bias
 
 A comparison like this can tilt without anyone intending it. Known risks, and what is done
@@ -280,6 +293,8 @@ scripts/build_deps.sh && scripts/build_tools.sh   # pinned codecs, metrics, deco
 .venv/bin/python scripts/explore_avif.py --family tune -j 1    # AVIF option exploration (also: flags, combo)
 .venv/bin/python scripts/analyze_explore.py --family any --split tune   # (and --split holdout, --split all --jxl)
 .venv/bin/python scripts/make_explore_docs.py      # tables in docs/avif-tune-iq.md, docs/avif-flags.md
+.venv/bin/python scripts/run_archive.py && .venv/bin/python scripts/analyze_archive.py   # docs/archiving.md
+.venv/bin/python scripts/web_survey.py && .venv/bin/python scripts/web_analyze.py     # docs/web-image-quality.md (network)
 python3 tests/test_rng.py                          # RNG: Python mirror matches src/rng.h
 ```
 

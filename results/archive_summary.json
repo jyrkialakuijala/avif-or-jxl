@@ -1,0 +1,605 @@
+{
+ "targets": [
+  1.5,
+  1.2,
+  1.0,
+  0.8,
+  0.6
+ ],
+ "ceiling": {
+  "jxl-e5": {
+   "median": 0.38789200785,
+   "worst": 0.6575822234,
+   "best": 0.2761817276,
+   "bpp_median": 4.287637710571289,
+   "reach": {
+    "1.5": 24,
+    "1.2": 24,
+    "1.0": 24,
+    "0.8": 24,
+    "0.6": 23
+   }
+  },
+  "jxl-e7": {
+   "median": 0.3790114522,
+   "worst": 0.6639828682,
+   "best": 0.2743510008,
+   "bpp_median": 4.456647872924805,
+   "reach": {
+    "1.5": 24,
+    "1.2": 24,
+    "1.0": 24,
+    "0.8": 24,
+    "0.6": 22
+   }
+  },
+  "jxl-e9": {
+   "median": 0.3790114522,
+   "worst": 0.6639828682,
+   "best": 0.2743510008,
+   "bpp_median": 4.453479766845703,
+   "reach": {
+    "1.5": 24,
+    "1.2": 24,
+    "1.0": 24,
+    "0.8": 24,
+    "0.6": 22
+   }
+  },
+  "avif-s8": {
+   "median": 0.69903209805,
+   "worst": 1.2559188604,
+   "best": 0.2656198144,
+   "bpp_median": 7.481422424316406,
+   "reach": {
+    "1.5": 24,
+    "1.2": 23,
+    "1.0": 22,
+    "0.8": 16,
+    "0.6": 10
+   }
+  },
+  "avif-s6": {
+   "median": 0.69903209805,
+   "worst": 1.2559188604,
+   "best": 0.2656198144,
+   "bpp_median": 7.242607116699219,
+   "reach": {
+    "1.5": 24,
+    "1.2": 23,
+    "1.0": 22,
+    "0.8": 16,
+    "0.6": 10
+   }
+  },
+  "avif-s4": {
+   "median": 0.69903209805,
+   "worst": 1.2559010983,
+   "best": 0.2656198144,
+   "bpp_median": 6.76971435546875,
+   "reach": {
+    "1.5": 24,
+    "1.2": 23,
+    "1.0": 22,
+    "0.8": 16,
+    "0.6": 10
+   }
+  },
+  "avif-s6-12bit": {
+   "median": 0.1362640336,
+   "worst": 0.2761400342,
+   "best": 0.0603730381,
+   "bpp_median": 12.687654495239258,
+   "reach": {
+    "1.5": 24,
+    "1.2": 24,
+    "1.0": 24,
+    "0.8": 24,
+    "0.6": 24
+   }
+  },
+  "avif-s6-tssim2": {
+   "median": 0.97132831815,
+   "worst": 2.4060063362,
+   "best": 0.7544386387,
+   "bpp_median": 3.6844234466552734,
+   "reach": {
+    "1.5": 21,
+    "1.2": 18,
+    "1.0": 14,
+    "0.8": 2,
+    "0.6": 0
+   }
+  },
+  "avif-s6-420": {
+   "median": 2.09791743755,
+   "worst": 4.830163002,
+   "best": 0.7141463161,
+   "bpp_median": 3.3230819702148438,
+   "reach": {
+    "1.5": 8,
+    "1.2": 6,
+    "1.0": 4,
+    "0.8": 1,
+    "0.6": 0
+   }
+  },
+  "avif-s6-8bit": {
+   "median": 3.30869567395,
+   "worst": 5.5213093758,
+   "best": 1.5135362148,
+   "bpp_median": 3.462930679321289,
+   "reach": {
+    "1.5": 0,
+    "1.2": 0,
+    "1.0": 0,
+    "0.8": 0,
+    "0.6": 0
+   }
+  }
+ },
+ "comparisons": [
+  {
+   "pair": "default: cjxl e7 vs avifenc s6",
+   "jxl": "jxl-e7",
+   "avif": "avif-s6",
+   "target": 1.5,
+   "n": 24,
+   "only_jxl": 0,
+   "only_avif": 0,
+   "ratio": 1.799523083177618,
+   "ci95": [
+    1.6601210243310005,
+    1.9478081605821105
+   ],
+   "jxl_bpp": 1.1448305727222785
+  },
+  {
+   "pair": "default: cjxl e7 vs avifenc s6",
+   "jxl": "jxl-e7",
+   "avif": "avif-s6",
+   "target": 1.2,
+   "n": 23,
+   "only_jxl": 1,
+   "only_avif": 0,
+   "ratio": 1.7691352164312872,
+   "ci95": [
+    1.6043869677572733,
+    1.9529471459177916
+   ],
+   "jxl_bpp": 1.4130101615180801
+  },
+  {
+   "pair": "default: cjxl e7 vs avifenc s6",
+   "jxl": "jxl-e7",
+   "avif": "avif-s6",
+   "target": 1.0,
+   "n": 22,
+   "only_jxl": 2,
+   "only_avif": 0,
+   "ratio": 1.7497713826198995,
+   "ci95": [
+    1.5461625238908754,
+    1.9637530725209682
+   ],
+   "jxl_bpp": 1.9018047269623104
+  },
+  {
+   "pair": "default: cjxl e7 vs avifenc s6",
+   "jxl": "jxl-e7",
+   "avif": "avif-s6",
+   "target": 0.8,
+   "n": 16,
+   "only_jxl": 8,
+   "only_avif": 0,
+   "ratio": 1.9016955506140734,
+   "ci95": [
+    1.6523344412495506,
+    2.1936106612844557
+   ],
+   "jxl_bpp": 3.246209997322008
+  },
+  {
+   "pair": "default: cjxl e7 vs avifenc s6",
+   "jxl": "jxl-e7",
+   "avif": "avif-s6",
+   "target": 0.6,
+   "n": 8,
+   "only_jxl": 14,
+   "only_avif": 2,
+   "ratio": 1.7605613419164394,
+   "ci95": [
+    1.5685681667338993,
+    1.9665625199057932
+   ],
+   "jxl_bpp": 4.15213598729409
+  },
+  {
+   "pair": "fast: cjxl e5 vs avifenc s8",
+   "jxl": "jxl-e5",
+   "avif": "avif-s8",
+   "target": 1.5,
+   "n": 24,
+   "only_jxl": 0,
+   "only_avif": 0,
+   "ratio": 2.2182279268958696,
+   "ci95": [
+    2.0248466569551473,
+    2.4444719462107223
+   ],
+   "jxl_bpp": 1.106324249923311
+  },
+  {
+   "pair": "fast: cjxl e5 vs avifenc s8",
+   "jxl": "jxl-e5",
+   "avif": "avif-s8",
+   "target": 1.2,
+   "n": 23,
+   "only_jxl": 1,
+   "only_avif": 0,
+   "ratio": 2.5724602751372063,
+   "ci95": [
+    2.1984635433726516,
+    3.0466072071545454
+   ],
+   "jxl_bpp": 1.3581554776404419
+  },
+  {
+   "pair": "fast: cjxl e5 vs avifenc s8",
+   "jxl": "jxl-e5",
+   "avif": "avif-s8",
+   "target": 1.0,
+   "n": 22,
+   "only_jxl": 2,
+   "only_avif": 0,
+   "ratio": 2.5015325276109754,
+   "ci95": [
+    2.1645800079550885,
+    2.9132374540150328
+   ],
+   "jxl_bpp": 1.8273654118096463
+  },
+  {
+   "pair": "fast: cjxl e5 vs avifenc s8",
+   "jxl": "jxl-e5",
+   "avif": "avif-s8",
+   "target": 0.8,
+   "n": 16,
+   "only_jxl": 8,
+   "only_avif": 0,
+   "ratio": 2.311540887655211,
+   "ci95": [
+    1.9904682427636713,
+    2.683251225859785
+   ],
+   "jxl_bpp": 3.0621190779241036
+  },
+  {
+   "pair": "fast: cjxl e5 vs avifenc s8",
+   "jxl": "jxl-e5",
+   "avif": "avif-s8",
+   "target": 0.6,
+   "n": 9,
+   "only_jxl": 14,
+   "only_avif": 1,
+   "ratio": 1.9524461659369476,
+   "ci95": [
+    1.7621150874484046,
+    2.1555994415769764
+   ],
+   "jxl_bpp": 4.125784318110596
+  },
+  {
+   "pair": "slow: cjxl e9 vs avifenc s4",
+   "jxl": "jxl-e9",
+   "avif": "avif-s4",
+   "target": 1.5,
+   "n": 24,
+   "only_jxl": 0,
+   "only_avif": 0,
+   "ratio": 1.4992770407207292,
+   "ci95": [
+    1.3593893976459646,
+    1.6404464086292827
+   ],
+   "jxl_bpp": 0.9163181778997257
+  },
+  {
+   "pair": "slow: cjxl e9 vs avifenc s4",
+   "jxl": "jxl-e9",
+   "avif": "avif-s4",
+   "target": 1.2,
+   "n": 23,
+   "only_jxl": 1,
+   "only_avif": 0,
+   "ratio": 1.7364696674060538,
+   "ci95": [
+    1.5551048135403005,
+    1.9392479132450737
+   ],
+   "jxl_bpp": 1.1198914288284558
+  },
+  {
+   "pair": "slow: cjxl e9 vs avifenc s4",
+   "jxl": "jxl-e9",
+   "avif": "avif-s4",
+   "target": 1.0,
+   "n": 22,
+   "only_jxl": 2,
+   "only_avif": 0,
+   "ratio": 2.1928989303163324,
+   "ci95": [
+    1.958998414045377,
+    2.495201787610647
+   ],
+   "jxl_bpp": 1.4294296088767227
+  },
+  {
+   "pair": "slow: cjxl e9 vs avifenc s4",
+   "jxl": "jxl-e9",
+   "avif": "avif-s4",
+   "target": 0.8,
+   "n": 16,
+   "only_jxl": 8,
+   "only_avif": 0,
+   "ratio": 2.1273490359956866,
+   "ci95": [
+    1.7998963921730187,
+    2.486283281171078
+   ],
+   "jxl_bpp": 2.6687016105660017
+  },
+  {
+   "pair": "slow: cjxl e9 vs avifenc s4",
+   "jxl": "jxl-e9",
+   "avif": "avif-s4",
+   "target": 0.6,
+   "n": 8,
+   "only_jxl": 14,
+   "only_avif": 2,
+   "ratio": 1.6246416357404851,
+   "ci95": [
+    1.4188004140837553,
+    1.8669455905899646
+   ],
+   "jxl_bpp": 4.106461821849538
+  },
+  {
+   "pair": "cjxl e7 vs avifenc s6 12-bit",
+   "jxl": "jxl-e7",
+   "avif": "avif-s6-12bit",
+   "target": 1.5,
+   "n": 24,
+   "only_jxl": 0,
+   "only_avif": 0,
+   "ratio": 1.4191293023354037,
+   "ci95": [
+    1.335465845319847,
+    1.5088931515314576
+   ],
+   "jxl_bpp": 1.1448305727222785
+  },
+  {
+   "pair": "cjxl e7 vs avifenc s6 12-bit",
+   "jxl": "jxl-e7",
+   "avif": "avif-s6-12bit",
+   "target": 1.2,
+   "n": 24,
+   "only_jxl": 0,
+   "only_avif": 0,
+   "ratio": 1.2933649485904897,
+   "ci95": [
+    1.22585398591526,
+    1.3651833340119017
+   ],
+   "jxl_bpp": 1.4477281782892577
+  },
+  {
+   "pair": "cjxl e7 vs avifenc s6 12-bit",
+   "jxl": "jxl-e7",
+   "avif": "avif-s6-12bit",
+   "target": 1.0,
+   "n": 24,
+   "only_jxl": 0,
+   "only_avif": 0,
+   "ratio": 1.1888808772880213,
+   "ci95": [
+    1.1131885863312414,
+    1.2606119126003454
+   ],
+   "jxl_bpp": 1.7629523559857625
+  },
+  {
+   "pair": "cjxl e7 vs avifenc s6 12-bit",
+   "jxl": "jxl-e7",
+   "avif": "avif-s6-12bit",
+   "target": 0.8,
+   "n": 24,
+   "only_jxl": 0,
+   "only_avif": 0,
+   "ratio": 1.1397463762139934,
+   "ci95": [
+    1.0444685829772193,
+    1.249306580890419
+   ],
+   "jxl_bpp": 2.210342966324807
+  },
+  {
+   "pair": "cjxl e7 vs avifenc s6 12-bit",
+   "jxl": "jxl-e7",
+   "avif": "avif-s6-12bit",
+   "target": 0.6,
+   "n": 22,
+   "only_jxl": 0,
+   "only_avif": 2,
+   "ratio": 1.2341548051735105,
+   "ci95": [
+    1.1080520488999472,
+    1.3735382356692332
+   ],
+   "jxl_bpp": 2.4998548658178295
+  }
+ ],
+ "lossless": {
+  "jxl-e7": {
+   "bpp_median": 25.59537124633789,
+   "ba_max_median": 0.0,
+   "ba_max_worst": 0.0,
+   "per_image_bpp": {
+    "belfast_sunset_puresky": 16.65584945678711,
+    "brown_photostudio_02": 25.874252319335938,
+    "canary_wharf": 27.17949676513672,
+    "cannon": 20.972259521484375,
+    "citrus_orchard_road_puresky": 18.71865463256836,
+    "dikhololo_night": 32.11167907714844,
+    "fireplace": 28.585205078125,
+    "kloofendal_48d_partly_cloudy_puresky": 19.543243408203125,
+    "kloppenheim_02": 29.490497589111328,
+    "kloppenheim_06_puresky": 17.799171447753906,
+    "lilienstein": 29.319435119628906,
+    "meadow_2": 26.044994354248047,
+    "moonless_golf": 28.72292709350586,
+    "noon_grass": 27.393634796142578,
+    "overcast_soil_puresky": 15.494918823242188,
+    "photo_studio_01": 21.343059539794922,
+    "rogland_clear_night": 30.845733642578125,
+    "satara_night": 34.902523040771484,
+    "spruit_sunrise": 25.732738494873047,
+    "studio_small_03": 25.458003997802734,
+    "studio_small_08": 17.736675262451172,
+    "studio_small_09": 19.454814910888672,
+    "the_sky_is_on_fire": 23.622081756591797,
+    "wide_street_01": 21.982234954833984
+   },
+   "bpp_vs_jxl": 1.0
+  },
+  "jxl-e7-lossless-12bit": {
+   "bpp_median": 13.585756301879883,
+   "ba_max_median": 0.08546010030000001,
+   "ba_max_worst": 0.1784961075,
+   "per_image_bpp": {
+    "belfast_sunset_puresky": 6.017181396484375,
+    "brown_photostudio_02": 13.60345458984375,
+    "canary_wharf": 14.973411560058594,
+    "cannon": 10.225505828857422,
+    "citrus_orchard_road_puresky": 7.695098876953125,
+    "dikhololo_night": 19.87100601196289,
+    "fireplace": 16.477428436279297,
+    "kloofendal_48d_partly_cloudy_puresky": 7.959674835205078,
+    "kloppenheim_02": 17.143360137939453,
+    "kloppenheim_06_puresky": 6.612052917480469,
+    "lilienstein": 17.181468963623047,
+    "meadow_2": 15.850044250488281,
+    "moonless_golf": 16.311767578125,
+    "noon_grass": 16.40390396118164,
+    "overcast_soil_puresky": 5.967319488525391,
+    "photo_studio_01": 10.382915496826172,
+    "rogland_clear_night": 18.547992706298828,
+    "satara_night": 22.70494842529297,
+    "spruit_sunrise": 15.084419250488281,
+    "studio_small_03": 13.568058013916016,
+    "studio_small_08": 7.911205291748047,
+    "studio_small_09": 9.275257110595703,
+    "the_sky_is_on_fire": 12.174427032470703,
+    "wide_street_01": 11.236034393310547
+   },
+   "bpp_vs_jxl": 1.0
+  },
+  "avif-s6-12bit-lossless": {
+   "bpp_median": 17.04581642150879,
+   "ba_max_median": 0.0854537487,
+   "ba_max_worst": 0.1784961075,
+   "per_image_bpp": {
+    "belfast_sunset_puresky": 8.664443969726562,
+    "brown_photostudio_02": 16.206356048583984,
+    "canary_wharf": 21.985721588134766,
+    "cannon": 16.302982330322266,
+    "citrus_orchard_road_puresky": 9.585487365722656,
+    "dikhololo_night": 27.123626708984375,
+    "fireplace": 22.594139099121094,
+    "kloofendal_48d_partly_cloudy_puresky": 10.7713623046875,
+    "kloppenheim_02": 22.845779418945312,
+    "kloppenheim_06_puresky": 9.243610382080078,
+    "lilienstein": 21.71225357055664,
+    "meadow_2": 21.350112915039062,
+    "moonless_golf": 23.655128479003906,
+    "noon_grass": 20.942584991455078,
+    "overcast_soil_puresky": 8.236865997314453,
+    "photo_studio_01": 15.312728881835938,
+    "rogland_clear_night": 27.089885711669922,
+    "satara_night": 31.56527328491211,
+    "spruit_sunrise": 20.048912048339844,
+    "studio_small_03": 17.778263092041016,
+    "studio_small_08": 11.732696533203125,
+    "studio_small_09": 15.001350402832031,
+    "the_sky_is_on_fire": 16.313369750976562,
+    "wide_street_01": 16.312381744384766
+   },
+   "bpp_vs_jxl": 1.3853915368548084
+  },
+  "jxl-e7-lossless-10bit": {
+   "bpp_median": 8.033061981201172,
+   "ba_max_median": 0.47217050195,
+   "ba_max_worst": 0.814440608,
+   "per_image_bpp": {
+    "belfast_sunset_puresky": 3.0569801330566406,
+    "brown_photostudio_02": 7.911720275878906,
+    "canary_wharf": 9.313732147216797,
+    "cannon": 6.666961669921875,
+    "citrus_orchard_road_puresky": 4.018829345703125,
+    "dikhololo_night": 13.888004302978516,
+    "fireplace": 10.78274917602539,
+    "kloofendal_48d_partly_cloudy_puresky": 4.144756317138672,
+    "kloppenheim_02": 11.190284729003906,
+    "kloppenheim_06_puresky": 3.431041717529297,
+    "lilienstein": 11.36136245727539,
+    "meadow_2": 10.942832946777344,
+    "moonless_golf": 10.36087417602539,
+    "noon_grass": 11.118728637695312,
+    "overcast_soil_puresky": 2.8250999450683594,
+    "photo_studio_01": 5.935123443603516,
+    "rogland_clear_night": 12.487384796142578,
+    "satara_night": 16.488353729248047,
+    "spruit_sunrise": 10.209400177001953,
+    "studio_small_03": 8.154403686523438,
+    "studio_small_08": 4.322574615478516,
+    "studio_small_09": 5.388217926025391,
+    "the_sky_is_on_fire": 7.168464660644531,
+    "wide_street_01": 6.778228759765625
+   },
+   "bpp_vs_jxl": 1.0
+  },
+  "avif-s6-lossless": {
+   "bpp_median": 10.713281631469727,
+   "ba_max_median": 0.47217050195,
+   "ba_max_worst": 0.814440608,
+   "per_image_bpp": {
+    "belfast_sunset_puresky": 4.685512542724609,
+    "brown_photostudio_02": 9.806915283203125,
+    "canary_wharf": 13.724555969238281,
+    "cannon": 10.330997467041016,
+    "citrus_orchard_road_puresky": 5.236114501953125,
+    "dikhololo_night": 17.262802124023438,
+    "fireplace": 14.223541259765625,
+    "kloofendal_48d_partly_cloudy_puresky": 6.16900634765625,
+    "kloppenheim_02": 14.95852279663086,
+    "kloppenheim_06_puresky": 5.260501861572266,
+    "lilienstein": 13.86758804321289,
+    "meadow_2": 13.750965118408203,
+    "moonless_golf": 14.884017944335938,
+    "noon_grass": 13.434467315673828,
+    "overcast_soil_puresky": 4.2787322998046875,
+    "photo_studio_01": 9.318035125732422,
+    "rogland_clear_night": 17.166244506835938,
+    "satara_night": 20.58715057373047,
+    "spruit_sunrise": 12.64471435546875,
+    "studio_small_03": 11.095565795898438,
+    "studio_small_08": 6.622753143310547,
+    "studio_small_09": 9.087471008300781,
+    "the_sky_is_on_fire": 10.024818420410156,
+    "wide_street_01": 10.122596740722656
+   },
+   "bpp_vs_jxl": 1.3918457793331236
+  }
+ }
+}
