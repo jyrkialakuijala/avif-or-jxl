@@ -207,6 +207,12 @@ as command-line tools from PNG, decoders as libraries to 16-bit RGB.
 - **No global quality penalty.** Each 2048×2048 region has the same quality inside the full
   encode as when encoded alone (Δ butteraugli within ±0.04, Δ ssimulacra2 within ±0.6), and
   full images are within 1% of the size of the separately encoded regions.
+- **No detail destroyed along boundaries.** [docs/large-image-seams.md](docs/large-image-seams.md)
+  checks the *largest* butteraugli error near every boundary, which would catch an encoder that
+  hides a seam by smoothing it. Boundaries in both formats are no worse than ordinary block
+  edges, and a control with the image shifted by 1,024 pixels gives the same result. AVIF's
+  few large local errors (faint stains, a small cloud smoothed away) come from AV1's smoothing,
+  not from its tiles.
 
 ### Below quality 85
 
@@ -296,6 +302,7 @@ scripts/build_deps.sh && scripts/build_tools.sh   # pinned codecs, metrics, deco
 .venv/bin/python scripts/analyze.py                # tiers, statistics -> results/summary.json
 .venv/bin/python scripts/analyze_lowq.py           # q70-80 tiers -> docs/low-quality.md tables
 .venv/bin/python scripts/run_large.py              # 8192x4096 tiling study
+.venv/bin/python scripts/run_seam_max.py && .venv/bin/python scripts/run_seam_shift.py && .venv/bin/python scripts/analyze_seam_max.py --crops   # docs/large-image-seams.md
 .venv/bin/python scripts/run_timing.py             # speed study (run on an idle machine)
 .venv/bin/python scripts/run_memory.py             # peak encoder memory
 .venv/bin/python scripts/make_report.py            # report/index.html
