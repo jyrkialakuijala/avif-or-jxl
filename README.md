@@ -246,6 +246,15 @@ way.
   sites could be measured. The median site serves JPEG at about quality 85, and WebP mostly
   at cwebp's default of 80.
 
+### What else a codec benchmark should cover
+
+[docs/codec-benchmark-checklist.md](docs/codec-benchmark-checklist.md) lists 32 categories that matter
+when choosing an image codec, from density and speed to attack surface and long-term
+preservation. For each it says why it matters, how to measure it, and how far this project
+covers it. The main gaps are a viewing test with people, generation loss, progressive
+previews, lossless JPEG recompression, decode memory, and implementation and specification
+complexity.
+
 ## Possible sources of bias
 
 A comparison like this can tilt without anyone intending it. Known risks, and what is done
