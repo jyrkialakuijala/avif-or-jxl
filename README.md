@@ -208,6 +208,16 @@ as command-line tools from PNG, decoders as libraries to 16-bit RGB.
   encode as when encoded alone (Δ butteraugli within ±0.04, Δ ssimulacra2 within ±0.6), and
   full images are within 1% of the size of the separately encoded regions.
 
+### Below quality 85
+
+A separate note, [docs/low-quality.md](docs/low-quality.md), repeats the comparison at
+quality 70, 75 and 80. That range matters for social media and other services where cost
+weighs more than image quality. There the default-speed formats tie (AVIF ÷ JPEG XL
+0.98–1.01 on butteraugli), the slowest AVIF setting is a few percent smaller, and the
+fastest AVIF setting is about 20% larger. The JPEG XL advantage reported above is a
+high-quality effect. The corpus is HDR, while social media content is mostly 8-bit SDR,
+so treat the note as indicative.
+
 ## Possible sources of bias
 
 A comparison like this can tilt without anyone intending it. Known risks, and what is done
@@ -244,6 +254,7 @@ scripts/build_deps.sh && scripts/build_tools.sh   # pinned codecs, metrics, deco
 .venv/bin/python scripts/run_anchor.py --encoder webp
 .venv/bin/python scripts/run_rd.py -j 30           # rate-distortion sweep (about 1 h on 32 threads)
 .venv/bin/python scripts/analyze.py                # tiers, statistics -> results/summary.json
+.venv/bin/python scripts/analyze_lowq.py           # q70-80 tiers -> docs/low-quality.md tables
 .venv/bin/python scripts/run_large.py              # 8192x4096 tiling study
 .venv/bin/python scripts/run_timing.py             # speed study (run on an idle machine)
 .venv/bin/python scripts/run_memory.py             # peak encoder memory
