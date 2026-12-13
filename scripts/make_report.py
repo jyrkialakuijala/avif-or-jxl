@@ -360,6 +360,18 @@ figcaption{font-size:12px;color:var(--text-secondary)}
 .callout{background:var(--surface-2);border-radius:8px;padding:12px 16px;margin:14px 0}
 code{font-size:13px;background:var(--surface-2);padding:1px 4px;border-radius:4px}
 details{margin:8px 0}
+@media print{
+@page{size:A4;margin:14mm 12mm}
+.viz-root{padding:0;font-size:10.5pt}
+main{max-width:none}
+h2{margin-top:28px}
+h2,h3,h4{break-after:avoid}
+p,li{orphans:3;widows:3}
+tr,svg.chart,.legend,figure,.callout{break-inside:avoid}
+svg.chart{break-after:avoid;max-height:105mm}
+.charts{display:block}.charts>*{break-inside:avoid;margin-bottom:10px}
+details>summary{list-style:none;font-weight:600}
+}
 </style></head>
 <body><div class="viz-root"><main>
 %BODY%

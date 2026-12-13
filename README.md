@@ -259,6 +259,7 @@ scripts/build_deps.sh && scripts/build_tools.sh   # pinned codecs, metrics, deco
 .venv/bin/python scripts/run_timing.py             # speed study (run on an idle machine)
 .venv/bin/python scripts/run_memory.py             # peak encoder memory
 .venv/bin/python scripts/make_report.py            # report/index.html
+.venv/bin/python scripts/make_pdf.py               # report/report.pdf (needs Chrome or Chromium)
 python3 tests/test_rng.py                          # RNG: Python mirror matches src/rng.h
 ```
 
