@@ -7,6 +7,8 @@
 - JPEG XL lossless of the same 10- and 12-bit roundings of the source that AVIF's lossless
   modes code (cjxl -d 0 --override_bitdepth), so the lossless sizes can be compared at equal
   precision.
+- cjxl e5/e7/e9 at --distance 0.1 and 0.05. -q 99.9 is distance 0.109, and smaller
+  distances go further; below 0.05 cjxl produces the same file as at 0.05.
 One job at a time; resumable. Output: results/archive.jsonl.
 """
 import json
@@ -53,6 +55,27 @@ def jxl_lossless_at_depth(src, bits, work):
         shutil.rmtree(d, ignore_errors=True)
 
 
+def jxl_distance(src, effort, dist, work):
+    """cjxl at an explicit butteraugli distance; same measurements as run_rd.job."""
+    import shutil
+    import tempfile
+    d = Path(tempfile.mkdtemp(dir=work))
+    try:
+        enc, dec = d / "x.jxl", d / "x.png"
+        h, w = run_rd._dims(Path(src))
+        enc_wall, enc_cpu = tools.timed([tools.tool("cjxl"), str(src), str(enc), "-d", f"{dist:g}", "-e", str(effort),
+                                         "--num_threads=0", "--quiet"])
+        dec_wall, dec_cpu = tools.timed(tools.CONFIGS["jxl-e7"].decode_cmd(enc, dec))
+        ba_max, ba_p3 = tools.butteraugli(src, dec)
+        n = enc.stat().st_size
+        return dict(image=Path(src).stem, config=f"jxl-e{effort}", codec="jxl", q=f"d{dist:g}", distance=dist,
+                    w=w, h=h, bytes=n, bpp=8.0 * n / (w * h), enc_wall=enc_wall, enc_cpu=enc_cpu,
+                    dec_wall=dec_wall, dec_cpu=dec_cpu, ba_max=ba_max, ba_p3=ba_p3,
+                    ssim2=tools.ssimulacra2(src, dec), lossless=False)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def main():
     for c in EXTRA:
         tools.CONFIGS[c.name] = c
@@ -66,10 +89,14 @@ def main():
     todo = [(p, c, q) for c, q in PLAN for p in imgs if (p.stem, c, q) not in done]
     todo += [(p, f"jxl-e7-lossless-{b}bit", 100) for b in (10, 12) for p in imgs
              if (p.stem, f"jxl-e7-lossless-{b}bit", 100) not in done]
+    todo += [(p, f"jxl-e{e}", f"d{dist:g}") for e in (5, 7, 9) for dist in (0.1, 0.05) for p in imgs
+             if (p.stem, f"jxl-e{e}", f"d{dist:g}") not in done]
     print(f"{len(todo)} jobs", flush=True)
     with open(out, "a") as f:
         for k, (p, c, q) in enumerate(todo, 1):
-            if c.startswith("jxl-e7-lossless-"):
+            if isinstance(q, str):
+                r = jxl_distance(str(p), int(c.split("-e")[1]), float(q[1:]), work)
+            elif c.startswith("jxl-e7-lossless-"):
                 r = jxl_lossless_at_depth(str(p), int(c.split("-")[-1][:-3]), work)
             else:
                 r = run_rd.job(str(p), c, q, str(work))
@@ -77,7 +104,7 @@ def main():
             f.write(json.dumps(r) + "\n")
             f.flush()
             if k % 20 == 0 or k == len(todo):
-                print(f"{k}/{len(todo)} {r['image']} {c} q{q} bpp={r['bpp']:.2f} ba_max={r['ba_max']:.3f}", flush=True)
+                print(f"{k}/{len(todo)} {r['image']} {c} {q} bpp={r['bpp']:.2f} ba_max={r['ba_max']:.3f}", flush=True)
 
 
 if __name__ == "__main__":

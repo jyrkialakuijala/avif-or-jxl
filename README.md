@@ -237,7 +237,8 @@ way.
 - [docs/archiving.md](docs/archiving.md) looks at the worst error anywhere in the image
   (butteraugli max-norm), which is what matters for archiving, and at lossless sizes. For
   the same worst-case error, default AVIF needs 1.75–1.9× the bits of default JPEG XL.
-  10-bit AVIF levels off at a median max-norm of 0.70. JPEG XL stores the 16-bit source
+  10-bit AVIF levels off at a median max-norm of 0.70, where JPEG XL reaches 0.20 (at
+  `--distance 0.05`) for about the same bits. JPEG XL stores the 16-bit source
   exactly; AV1 cannot, and at equal 10- or 12-bit precision AVIF's lossless files are 1.39×
   larger.
 - [docs/web-image-quality.md](docs/web-image-quality.md) measures the images that 100 websites

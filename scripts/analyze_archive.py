@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import analyze  # noqa: E402
 from bench.rng import Rng  # noqa: E402
 
-TARGETS = [1.5, 1.2, 1.0, 0.8, 0.6]
+TARGETS = [1.5, 1.2, 1.0, 0.8, 0.6, 0.4, 0.3, 0.2]
 CONFIGS = [("jxl-e5", "cjxl e5"), ("jxl-e7", "cjxl e7"), ("jxl-e9", "cjxl e9"),
            ("avif-s8", "avifenc s8"), ("avif-s6", "avifenc s6"), ("avif-s4", "avifenc s4"),
            ("avif-s6-12bit", "avifenc s6 12-bit"), ("avif-s6-tssim2", "avifenc s6 tune=ssimulacra2"),
