@@ -33,27 +33,27 @@ For comparison, quality 85 is 1.13 / 80.8, and quality 90 is 0.97 / 84.0.
 |---|---|---|---|
 | avifenc s6 vs cjxl e7 | 0.98 [0.90–1.08] | 1.00 [0.91–1.08] | 1.01 [0.93–1.09] |
 | avifenc s8 vs cjxl e5 | 1.22 [1.12–1.32] | 1.22 [1.14–1.31] | 1.24 [1.16–1.32] |
-| avifenc s4 vs cjxl e9 | 0.92 [0.83–1.00] | 0.95 [0.86–1.03] | 0.96 [0.88–1.04] |
-| avifenc s6 12-bit vs cjxl e7 | 0.96 [0.88–1.05] | 0.97 [0.88–1.05] | 0.97 [0.90–1.05] |
-| avifenc s6 tune=ssimulacra2 vs cjxl e7 | 0.96 [0.88–1.05] | 0.98 [0.90–1.06] | 1.00 [0.93–1.08] |
-| avifenc s6 8-bit vs cjxl e7 | 2.72 [1.98–3.92] (n=12) | 2.29 [1.80–2.86] (n=9) | 2.57 [1.95–3.39] (n=9) |
-| avifenc s6 8-bit 4:2:0 vs cjxl e7 | 2.34 [1.77–3.25] (n=11) | 2.20 [1.76–2.70] (n=9) | 2.24 [1.79–2.78] (n=8) |
-| avifenc s6 4:2:0 vs cjxl e7 | 0.99 [0.90–1.09] | 1.01 [0.93–1.10] | 1.02 [0.95–1.11] |
-| avifenc s6 12-bit 4:2:0 vs cjxl e7 | 0.97 [0.89–1.07] | 0.99 [0.90–1.07] | 1.00 [0.92–1.08] |
+| avifenc s4 vs cjxl e9 | 0.92 [0.83–1.01] | 0.95 [0.86–1.03] | 0.96 [0.88–1.04] |
+| avifenc s6 12-bit vs cjxl e7 | 0.96 [0.88–1.05] | 0.97 [0.89–1.05] | 0.97 [0.90–1.05] |
+| avifenc s6 tune=ssimulacra2 vs cjxl e7 | 0.96 [0.87–1.05] | 0.98 [0.90–1.07] | 1.00 [0.93–1.08] |
+| avifenc s6 8-bit vs cjxl e7 | 2.72 [1.97–3.93] (n=12) | 2.29 [1.80–2.90] (n=9) | 2.57 [1.95–3.35] (n=9) |
+| avifenc s6 8-bit 4:2:0 vs cjxl e7 | 2.34 [1.76–3.23] (n=11) | 2.20 [1.77–2.68] (n=9) | 2.24 [1.78–2.78] (n=8) |
+| avifenc s6 4:2:0 vs cjxl e7 | 0.99 [0.90–1.08] | 1.01 [0.92–1.09] | 1.02 [0.94–1.10] |
+| avifenc s6 12-bit 4:2:0 vs cjxl e7 | 0.97 [0.89–1.07] | 0.99 [0.90–1.07] | 1.00 [0.92–1.09] |
 
 **ssimulacra2**: AVIF bytes ÷ JPEG XL bytes for the same quality (geometric mean over images, 95% bootstrap CI; < 1 means AVIF is smaller)
 
 | comparison | q70 | q75 | q80 |
 |---|---|---|---|
-| avifenc s6 vs cjxl e7 | 1.09 [1.02–1.16] (n=19) | 1.02 [0.95–1.11] (n=23) | 1.02 [0.94–1.10] |
-| avifenc s8 vs cjxl e5 | 1.19 [1.10–1.29] (n=22) | 1.19 [1.11–1.28] (n=23) | 1.20 [1.13–1.28] |
-| avifenc s4 vs cjxl e9 | 0.96 [0.87–1.06] (n=22) | 0.97 [0.89–1.06] (n=23) | 0.97 [0.88–1.06] |
-| avifenc s6 12-bit vs cjxl e7 | 1.06 [0.99–1.13] (n=19) | 0.99 [0.91–1.07] (n=23) | 0.97 [0.89–1.05] |
-| avifenc s6 tune=ssimulacra2 vs cjxl e7 | 1.07 [1.00–1.14] (n=19) | 1.01 [0.93–1.10] (n=23) | 1.01 [0.93–1.10] |
-| avifenc s6 8-bit vs cjxl e7 | 1.86 [1.68–2.09] (n=19) | 2.00 [1.80–2.25] (n=23) | 2.42 [2.11–2.83] |
-| avifenc s6 8-bit 4:2:0 vs cjxl e7 | 1.85 [1.67–2.08] (n=19) | 1.99 [1.80–2.23] (n=23) | 2.39 [2.10–2.75] |
-| avifenc s6 4:2:0 vs cjxl e7 | 1.11 [1.03–1.19] (n=19) | 1.04 [0.95–1.13] (n=23) | 1.04 [0.94–1.14] |
-| avifenc s6 12-bit 4:2:0 vs cjxl e7 | 1.08 [1.01–1.17] (n=19) | 1.01 [0.92–1.11] (n=23) | 1.00 [0.90–1.10] |
+| avifenc s6 vs cjxl e7 | 0.99 [0.90–1.09] | 1.00 [0.91–1.09] | 1.02 [0.93–1.10] |
+| avifenc s8 vs cjxl e5 | 1.17 [1.08–1.26] | 1.18 [1.09–1.27] | 1.20 [1.13–1.28] |
+| avifenc s4 vs cjxl e9 | 0.93 [0.83–1.03] | 0.95 [0.86–1.05] | 0.97 [0.88–1.06] |
+| avifenc s6 12-bit vs cjxl e7 | 0.98 [0.90–1.07] (n=23) | 0.96 [0.88–1.05] | 0.97 [0.89–1.05] |
+| avifenc s6 tune=ssimulacra2 vs cjxl e7 | 0.99 [0.91–1.08] (n=23) | 0.99 [0.91–1.08] | 1.01 [0.93–1.10] |
+| avifenc s6 8-bit vs cjxl e7 | 1.72 [1.55–1.93] | 1.95 [1.74–2.21] | 2.42 [2.11–2.81] |
+| avifenc s6 8-bit 4:2:0 vs cjxl e7 | 1.70 [1.52–1.91] | 1.93 [1.73–2.19] | 2.39 [2.10–2.76] |
+| avifenc s6 4:2:0 vs cjxl e7 | 1.00 [0.90–1.10] | 1.01 [0.92–1.11] | 1.04 [0.94–1.14] |
+| avifenc s6 12-bit 4:2:0 vs cjxl e7 | 0.97 [0.87–1.08] | 0.98 [0.89–1.09] | 1.00 [0.90–1.10] |
 
 **Cost view** (butteraugli tiers): size relative to cjxl e7 on the same images, and median single-thread encode CPU time per 2048×1024 image
 
@@ -74,14 +74,14 @@ and per-tier encoder settings, are in `results/lowq_summary.json`.
 ## What the numbers say
 
 - **At default speeds the two formats tie.** For cjxl e7 against avifenc s6 the ratio is
-  0.98–1.01 on butteraugli at q70–80 and 1.02 on ssimulacra2 at q75–80, and every one of
-  those confidence intervals includes 1.
+  0.98–1.01 on butteraugli and 0.99–1.02 on ssimulacra2 at q70–80, and every confidence
+  interval includes 1.
   The JPEG XL advantage in the main report (1.08 at q90, 1.24 at q95, 1.64 at q98) is a
   high-quality effect; it shrinks steadily as quality goes down and is gone by q80.
 - **At the slowest settings AVIF is a few percent smaller.** avifenc s4 against cjxl e9 is
-  0.92–0.96 on butteraugli and 0.96–0.97 on ssimulacra2. The intervals reach or include 1,
+  0.92–0.96 on butteraugli and 0.93–0.97 on ssimulacra2. The intervals reach or include 1,
   so this is a lean, not an established difference.
-- **At the fastest settings JPEG XL is clearly smaller.** avifenc s8 needs about 20% more
+- **At the fastest settings JPEG XL is clearly smaller.** avifenc s8 needs about 17–24% more
   bytes than cjxl e5 at every low tier, on both metrics; about 20 of 24 images go the same
   way.
 - **AVIF options matter less here.** 4:2:0, 12-bit and tune=ssimulacra2 all land within a
@@ -136,8 +136,7 @@ These are bigger here than in the main report.
 - **Lower still is not covered.** Services often go below q70. The anchor sweep starts at
   libjpeg-turbo q70, and below it a JPEG-based definition of quality becomes less
   meaningful.
-- **Incomplete ssimulacra2 q70 numbers.** On five sky images cjxl's lowest swept setting
-  (q40) already scores above the ssimulacra2 q70 target. Those images drop out of the
-  ssimulacra2 q70 comparisons (n=19), which makes that column unreliable for now. JPEG XL
-  q20 and q30 points are being added to close the gap; this note will be updated then. The
-  butteraugli columns are complete (n=24).
+- **Sweep floor.** cjxl was swept down to `-q 20` and avifenc down to `-q 50`. At the
+  ssimulacra2 q70 tier, the lowest avifenc setting on one sky image already scores above the
+  target for two AVIF variants (12-bit and tune=ssimulacra2), so those two cells use 23
+  images.
