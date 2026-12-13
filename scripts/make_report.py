@@ -292,6 +292,10 @@ def main():
 
     memory = load_jsonl("results/memory.jsonl")
     ctx = dict(s=s, large=large, timing=timing, memory=memory, versions=versions, get=get)
+    for key, path in (("explore", "results/avif_explore_summary.json"), ("lowq", "results/lowq_summary.json")):
+        f = ROOT / path
+        if f.exists():
+            ctx[key] = json.loads(f.read_text())
     import report_text
     if hasattr(report_text, "prose"):
         ctx.update(report_text.prose(ctx, sys.modules[__name__]))

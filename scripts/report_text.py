@@ -90,6 +90,8 @@ def body(ctx, R):
     a("<h3>What you get when you type <code>-q Q</code></h3>")
     a(nominal_table(ctx, R))
 
+    a(tuning_section(ctx, R))
+
     # ---------------------------------------------------------------- speed
     a("<h2>Encoding and decoding speed</h2>")
     a(speed_section(ctx, R))
@@ -97,6 +99,8 @@ def body(ctx, R):
     # ---------------------------------------------------------------- large
     a("<h2>Very large images (8192×4096): tiling artefacts?</h2>")
     a(large_section(ctx, R))
+
+    a(lowq_section(ctx, R))
 
     # ---------------------------------------------------------------- caveats
     a("<h2>Limits of this study</h2><ul>")
@@ -453,6 +457,7 @@ def prose(ctx, R):
         "but needs AV1's Professional profile, which fewer decoders support. AVIF in the widely supported Main profile "
         "(10-bit 4:2:0) does worse than the 4:4:4 default used here, and 8-bit AVIF cannot reach q85 on most images "
         "(see “AVIF bit depth and chroma subsampling”).</li>"
+        + tuned_bullet(ctx) + lowq_bullet(ctx) +
         "<li><b>Primary comparison and multiplicity.</b> Declared in advance: default speeds, both metrics, four quality levels "
         "(8 tests, Holm-corrected). Adjusted p-values (butteraugli / ssimulacra2): "
         + ", ".join(f"q{t} {c[t]['t_p_holm_primary']:.2g} / {cs[t]['t_p_holm_primary']:.2g}" for t in TIERS) + ".</li>"
@@ -474,7 +479,9 @@ def prose(ctx, R):
         "The bootstrap intervals treat the quality targets as fixed, although the targets are estimated from the same images. "
         "A joint bootstrap that also re-derives the targets gives essentially the same intervals (q85: 0.97–1.10 butteraugli, "
         "0.98–1.12 ssimulacra2).",
-        "Encoders are used near their defaults. Expert tuning of either could change the margins.",
+        "The main comparison uses both encoders near their defaults. AVIF's options were explored separately (see "
+        "“Tuning AVIF's encoder options”); JPEG XL's options were not, so that section shows what tuning gives AVIF "
+        "against default JPEG XL, not a tuned-against-tuned comparison.",
         "avifenc chooses AV1 tiling from the thread count by default, so its output (size and quality) depends slightly on "
         "how many threads it is given; JPEG XL output does not.",
     ]
@@ -647,3 +654,162 @@ def large_prose(ctx, R):
            f"AVIF {rss['avif-s6']:.0f} MiB (median, q90; see the speed section for other settings).</li>" if len(rss) == 2 else "") +
         "</ul>")
     return out
+
+
+DOCS = "https://github.com/jyrkialakuijala/avif-or-jxl/blob/main/docs/"
+BEST = "c-ts2-pai-qm08"
+TUNE_ROWS = [  # (variant, label)
+    ("base", "stock avifenc (tune=iq)"),
+    ("tune-ssimulacra2", "<code>tune=ssimulacra2</code>"),
+    ("dq-perceptual-ai", "<code>deltaq-mode=3</code>"),
+    ("qm-0-8", "<code>qm-min=0 qm-max=8</code>"),
+    ("c-pai-qm08", "<code>deltaq-mode=3 qm-min=0 qm-max=8</code>"),
+    ("c-pai-qm08-sharp4", "… + <code>sharpness=4</code>"),
+    ("c-ts2-pai-qm08", "… + <code>tune=ssimulacra2</code> (instead of sharpness)"),
+]
+ABLATION_ROWS = [
+    ("tune-psnr", "<code>tune=psnr</code> instead of tune=iq"),
+    ("tune-ssim", "<code>tune=ssim</code> instead of tune=iq"),
+    ("iq-no-qm", "quantisation matrices off"),
+    ("iq-no-chroma-dq", "no 4:4:4 chroma delta-q (chroma up to 24 steps coarser)"),
+    ("iq-dq-objective", "objective delta-q instead of variance boost"),
+    ("iq-cdef1", "CDEF always on instead of adaptive"),
+]
+
+
+def _r(c, ci=True):
+    if not c or not c["n"]:
+        return "–"
+    s = f'{c["ratio"]:.2f}×'
+    if ci and c["n"] > 2:
+        s += f' <span class="ci">[{c["ci95"][0]:.2f}–{c["ci95"][1]:.2f}]</span>'
+    if c.get("miss"):
+        s += f' <span class="ci">({c["miss"]} not reached)</span>'
+    return s
+
+
+def tuned_bullet(ctx):
+    ex = ctx.get("explore", {}).get("all_vs_jxl", {})
+    if BEST not in ex:
+        return ""
+    v = ex[BEST]
+    return ("<li><b>Tuned AVIF closes the gap at q85–90, not above.</b> With "
+            "<code>-a deltaq-mode=3 -a qm-min=0 -a qm-max=8 -a tune=ssimulacra2</code>, AVIF ÷ JPEG XL (butteraugli) is "
+            + ", ".join(f'q{t} {v[f"ba_p3_{t}"]["ratio"]:.2f}×' for t in TIERS)
+            + " against default cjxl (see “Tuning AVIF's encoder options”).</li>")
+
+
+def lowq_bullet(ctx):
+    lq = ctx.get("lowq")
+    if not lq:
+        return ""
+    c = [x for x in lq["comparisons"] if (x["jxl"], x["avif"], x["metric"]) == ("jxl-e7", "avif-s6", "ba_p3")]
+    return ("<li><b>Below q85 the formats tie at default speed</b> (AVIF ÷ JPEG XL "
+            + ", ".join(f'q{x["tier"]} {x["avif_over_jxl_geomean"]:.2f}×' for x in c)
+            + "; see “Below quality 85”).</li>")
+
+
+def tuning_section(ctx, R):
+    ex = ctx.get("explore")
+    if not ex or "holdout" not in ex or "all_vs_jxl" not in ex:
+        return ""
+    ho, vj, tu = ex["holdout"], ex["all_vs_jxl"], ex["tune"]
+    h = ["<h2>Tuning AVIF's encoder options</h2>",
+         "<p>avifenc's defaults may leave compression unused, so about 35 libaom option variants were tried. "
+         "The 24 images were split into two halves of 12, paired by compressibility. Options were screened and "
+         "combined on one half, and the final candidates were run once on the other half. All variants keep "
+         "avifenc s6, 10-bit 4:4:4 and tune=iq unless stated. Ratios are geometric means of per-image bits, "
+         "with bootstrap 95% CIs.</p>",
+         "<h3>Best options</h3>",
+         "<table><tr><th>avifenc options</th><th>bits vs stock,<br>butteraugli</th><th>bits vs stock,<br>ssimulacra2</th>"
+         "<th>encode CPU<br>vs stock</th>" + "".join(f"<th>AVIF ÷ JPEG XL<br>q{t}</th>" for t in TIERS) + "</tr>"]
+    for n, label in TUNE_ROWS:
+        if n not in ho or n not in vj:
+            continue
+        h.append(f"<tr><td>{label}</td><td>{ho[n]['ba_p3_mean']:.3f}</td><td>{ho[n]['ssim2_mean']:.3f}</td>"
+                 f"<td>{ho[n]['cpu']:.2f}×</td>"
+                 + "".join(f"<td>{_r(vj[n][f'ba_p3_{t}'])}</td>" for t in TIERS) + "</tr>")
+    h.append("</table>")
+    h.append('<p class="ci">“vs stock”: held-out half only, mean over q85–98. AVIF ÷ JPEG XL: all 24 images, '
+             "butteraugli-matched, against cjxl e7 at defaults; images AVIF cannot reach are left out, which favours "
+             "AVIF. This sweep uses its own set of quality settings, so the stock row differs slightly from the main "
+             "table.</p>")
+    b = vj[BEST]
+    h.append("<ul>"
+             f"<li><b>Two options do most of the work.</b> The perceptual delta-q mode for still images "
+             f"(<code>deltaq-mode=3</code>) and steeper quantisation matrices (<code>qm-min=0 qm-max=8</code>) together "
+             f"save {100 * (1 - ho['c-pai-qm08']['ba_p3_mean']):.0f}% (butteraugli) and "
+             f"{100 * (1 - ho['c-pai-qm08']['ssim2_mean']):.0f}% (ssimulacra2) of the bits on the held-out images, "
+             "at no extra encode time. Adding <code>tune=ssimulacra2</code> gives another 1–3%, mostly near q98.</li>"
+             f"<li><b>Against default JPEG XL</b> the best combination ties at q85–90 "
+             f"({b['ba_p3_85']['ratio']:.2f}×, {b['ba_p3_90']['ratio']:.2f}×) but still needs "
+             f"{100 * (b['ba_p3_95']['ratio'] - 1):.0f}% and {100 * (b['ba_p3_98']['ratio'] - 1):.0f}% more bits at "
+             "q95 and q98.</li>"
+             "<li><b>The cost is a lower ceiling.</b> The perceptual delta-q mode also spends fewer bits at the top "
+             "of avifenc's scale: at <code>-q 99</code> the median ssimulacra2 falls from 92.4 to 91.6 and "
+             "butteraugli rises from 0.41 to 0.47, and more images fail to reach q98. For near-lossless archiving the "
+             "defaults are the better choice.</li>"
+             "</ul>")
+    h.append("<h3>What the default tune=iq is worth</h3>"
+             "<p>Undoing one tune=iq setting at a time (tuning half, 12 images). Above 1×: the setting was saving "
+             "bits.</p>"
+             "<table><tr><th>change from stock avifenc</th><th>butteraugli<br>(mean q85–98)</th>"
+             "<th>ssimulacra2<br>(mean q85–98)</th></tr>")
+    for n, label in ABLATION_ROWS:
+        if n in tu:
+            h.append(f"<tr><td>{label}</td><td>{tu[n]['ba_p3_mean']:.3f}</td><td>{tu[n]['ssim2_mean']:.3f}</td></tr>")
+    h.append("</table>")
+    h.append("<p>tune=iq is well chosen for this content: the older tune modes cost 8–18% at equal quality. Its "
+             "4:4:4 chroma delta-q helps butteraugli only, and its adaptive CDEF (off for qindex ≤ 32) is the one "
+             "setting that costs bits on butteraugli at q85–90. "
+             f'Details: <a href="{DOCS}avif-tune-iq.md">avif-tune-iq.md</a> and '
+             f'<a href="{DOCS}avif-flags.md">avif-flags.md</a>.</p>')
+    return "".join(h)
+
+
+def lowq_section(ctx, R):
+    lq = ctx.get("lowq")
+    if not lq:
+        return ""
+    tiers = lq["tiers"]
+    pairs = [("jxl-e5", "avif-s8", "fast: cjxl e5 vs avifenc s8"), ("jxl-e7", "avif-s6", "default: cjxl e7 vs avifenc s6"),
+             ("jxl-e9", "avif-s4", "slow: cjxl e9 vs avifenc s4")]
+    h = ["<h2>Below quality 85: social media and other cost-driven use</h2>",
+         "<p>Where image quality is hard to turn into revenue, services optimise for cost: delivered bytes and the "
+         "CPU to encode every upload. The same comparison at libjpeg-turbo q70, q75 and q80 "
+         "(butteraugli " + ", ".join(f'{lq["targets"]["ba_p3"][str(t)]:.2f}' for t in tiers)
+         + "; ssimulacra2 " + ", ".join(f'{lq["targets"]["ssim2"][str(t)]:.1f}' for t in tiers) + "):</p>",
+         "<table><tr><th>comparison</th><th>metric</th>" + "".join(f"<th>q{t}</th>" for t in tiers) + "</tr>"]
+    for j, av, label in pairs:
+        for m in ("ba_p3", "ssim2"):
+            cells = []
+            for t in tiers:
+                c = next(x for x in lq["comparisons"] if x["jxl"] == j and x["avif"] == av and x["metric"] == m and x["tier"] == t)
+                cells.append(f"<td>{R.fmt_ratio(c)}</td>")
+            h.append(f"<tr><td>{label}</td><td>{R.esc(R.metric_name(m))}</td>" + "".join(cells) + "</tr>")
+    h.append("</table>")
+    cost = lq["cost"]["ba_p3"]
+    names = {"jxl-e5": "cjxl e5", "jxl-e7": "cjxl e7", "jxl-e9": "cjxl e9", "avif-s8": "avifenc s8",
+             "avif-s6": "avifenc s6", "avif-s4": "avifenc s4"}
+    h.append("<h3>Cost view</h3><table><tr><th>encoder</th>" + "".join(f"<th>size vs cjxl e7<br>q{t}</th>" for t in tiers)
+             + "<th>encode CPU<br>(q75, 2 MP)</th></tr>")
+    for c, label in names.items():
+        r = [cost[str(t)][c] for t in tiers]
+        h.append(f"<tr><td>{label}</td>" + "".join(f"<td>{x['size_vs_e7']:.2f}</td>" for x in r)
+                 + f"<td>{r[1]['enc_cpu_median']:.2f} s</td></tr>")
+    h.append("</table>")
+    h.append('<p class="ci">Butteraugli-matched; encode CPU from the rate-distortion sweep, which ran under load: '
+             "compare rows with each other, not with the speed section.</p>")
+    h.append("<ul>"
+             "<li><b>At default speeds the formats tie</b> on both metrics, and every interval includes 1. The JPEG XL "
+             "advantage in the main results is a high-quality effect.</li>"
+             "<li><b>The slowest AVIF setting is a few percent smaller</b> than cjxl e9 (not significant); the fastest "
+             "needs about 20% more bytes than cjxl e5.</li>"
+             "<li><b>cjxl e5 is the cheapest overall</b>: slightly smaller than e7 at these qualities and about half "
+             "the encode CPU of cjxl e7 or avifenc s6. avifenc s4 gives the smallest files for about 16× the encode CPU "
+             "of cjxl e5, which pays off only for images delivered many times.</li>"
+             "<li><b>Caveat:</b> this corpus is HDR PQ, while social media is mostly 8-bit SDR, and both metrics are less "
+             "reliable this far above the visibility threshold. "
+             f'Details: <a href="{DOCS}low-quality.md">low-quality.md</a>.</li>'
+             "</ul>")
+    return "".join(h)
