@@ -270,13 +270,21 @@ camera photos, and synthetic text and graphics.
 - predictability of the quality setting, and hitting a target file size;
 - code size.
 
+### Existing JPEGs
+
+[docs/jpeg-recompression.md](docs/jpeg-recompression.md) takes 988 served JPEGs and 24 camera-style
+JPEGs with no original at hand.
+- **JPEG XL** stores them losslessly about 20% smaller, and gives back the identical JPEG file.
+- **AVIF** must decode and encode them again. On camera JPEGs, AVIF at JPEG XL's size scores below
+  the JPEG against the original; even at -q 95 it does not get back to the JPEG's quality.
+
 ### What else a codec benchmark should cover
 
 [docs/codec-benchmark-checklist.md](docs/codec-benchmark-checklist.md) lists 32 categories that matter
 when choosing an image codec, from density and speed to attack surface and long-term
 preservation. For each it says why it matters, how to measure it, and how far this project
 covers it. The main gaps are a viewing test with people, generation loss, progressive
-previews, lossless JPEG recompression, and specification complexity.
+previews, and specification complexity.
 
 ## Possible sources of bias
 
@@ -333,6 +341,7 @@ scripts/build_deps.sh && scripts/build_tools.sh   # pinned codecs, metrics, deco
 .venv/bin/python scripts/make_sdr_corpus.py && .venv/bin/python scripts/run_sdr.py -j 1 && .venv/bin/python scripts/analyze_sdr.py   # docs/sdr.md
 .venv/bin/python scripts/run_checklist_encodes.py small determinism memory && .venv/bin/python scripts/analyze_sdr.py --set small   # docs/checklist-results.md
 .venv/bin/python scripts/analyze_checklist.py --set hdr && .venv/bin/python scripts/analyze_checklist.py --set sdr && .venv/bin/python scripts/code_size.py
+.venv/bin/python -I scripts/run_jpeg_recompress.py --fetch && .venv/bin/python -I scripts/run_jpeg_recompress.py --run && .venv/bin/python -I scripts/analyze_jpeg_recompress.py   # docs/jpeg-recompression.md
 python3 tests/test_rng.py                          # RNG: Python mirror matches src/rng.h
 ```
 

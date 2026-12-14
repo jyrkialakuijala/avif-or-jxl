@@ -268,7 +268,8 @@ shrink them losslessly, with the original JPEG file recoverable bit for bit, giv
 without any quality cost. JPEG XL can do this; AVIF cannot.
 **How:** size saving and decode speed on a large set of real-world JPEGs, and verification of
 the bit-exact round trip.
-**Here:** no.
+**Here:** yes, without decode speed: [jpeg-recompression.md](jpeg-recompression.md), on 988 served and
+24 camera-style JPEGs, with the AVIF re-encoding alternative measured against the originals.
 
 ## Implementation, security and ecosystem
 
