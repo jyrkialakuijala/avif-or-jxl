@@ -1,0 +1,110 @@
+{
+ "per_image_targets": [
+  {
+   "metric": "ba_p3",
+   "tier": 85,
+   "n": 24,
+   "not_reached": 0,
+   "avif_over_jxl_geomean": 1.0437351235332084,
+   "ci95": [
+    0.9740228124562734,
+    1.1140315925340132
+   ]
+  },
+  {
+   "metric": "ba_p3",
+   "tier": 90,
+   "n": 24,
+   "not_reached": 0,
+   "avif_over_jxl_geomean": 1.090748821778925,
+   "ci95": [
+    1.0153639223865518,
+    1.165269092241419
+   ]
+  },
+  {
+   "metric": "ba_p3",
+   "tier": 95,
+   "n": 24,
+   "not_reached": 0,
+   "avif_over_jxl_geomean": 1.240916172439909,
+   "ci95": [
+    1.1100899789953245,
+    1.391057671376431
+   ]
+  },
+  {
+   "metric": "ba_p3",
+   "tier": 98,
+   "n": 24,
+   "not_reached": 0,
+   "avif_over_jxl_geomean": 1.3765571265731344,
+   "ci95": [
+    1.219637520806907,
+    1.5500126555487
+   ]
+  },
+  {
+   "metric": "ssim2",
+   "tier": 85,
+   "n": 24,
+   "not_reached": 0,
+   "avif_over_jxl_geomean": 1.0787456699958877,
+   "ci95": [
+    1.018654641277584,
+    1.142677780264014
+   ]
+  },
+  {
+   "metric": "ssim2",
+   "tier": 90,
+   "n": 24,
+   "not_reached": 0,
+   "avif_over_jxl_geomean": 1.1346106513171057,
+   "ci95": [
+    1.0831555710492131,
+    1.196139830977529
+   ]
+  },
+  {
+   "metric": "ssim2",
+   "tier": 95,
+   "n": 24,
+   "not_reached": 0,
+   "avif_over_jxl_geomean": 1.2832402456327041,
+   "ci95": [
+    1.2077596159330906,
+    1.3762465350358262
+   ]
+  },
+  {
+   "metric": "ssim2",
+   "tier": 98,
+   "n": 24,
+   "not_reached": 0,
+   "avif_over_jxl_geomean": 1.4629049284112778,
+   "ci95": [
+    1.3336409556546964,
+    1.606171138072638
+   ]
+  }
+ ],
+ "web_jpeg_saving": {
+  "files": 986,
+  "sites": 40,
+  "total_saving": 0.20185451485263128,
+  "ci95_site_clustered": [
+   0.17348424480353802,
+   0.21726531660831927
+  ],
+  "per_site_saving_median": 0.17102903546009246,
+  "per_site_saving_min": 0.07819691836042364,
+  "per_site_saving_max": 0.6330273452629949,
+  "byte_share_of_largest_3_sites": 0.6416854059219613
+ },
+ "bootstrap": {
+  "resamples": 4000,
+  "seed": 20261212,
+  "rng": "xoshiro256** / splitmix64"
+ }
+}

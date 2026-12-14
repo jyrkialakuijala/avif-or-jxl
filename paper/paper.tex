@@ -1,0 +1,1052 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\usepackage[hidelinks]{hyperref}
+\pgfplotsset{compat=1.17}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\x}{\ensuremath{\times}}
+\newcommand{\cmd}[1]{\texttt{#1}}
+
+% Shared style of the two bit-ratio figures.
+\pgfplotsset{
+  ratio plot/.style={
+    width=0.93\linewidth, height=62mm,
+    log ticks with fixed point,
+    ylabel={AVIF bits $\div$ JPEG XL bits},
+    ymajorgrids, grid style={gray!25},
+    axis lines=left, tick align=outside,
+    legend style={draw=none, at={(0.02,0.98)}, anchor=north west, font=\small},
+    legend cell align=left,
+    every axis plot/.append style={only marks, mark size=2.2pt, thick},
+    error bars/y dir=both, error bars/y explicit,
+  },
+  butteraugli/.style={blue!70!black, mark=*},
+  ssimulacra/.style={gray!70!black, mark=square*},
+}
+
+\title{JPEG XL or AVIF for high-quality photographs:\\ what the reference encoders deliver}
+\author{Jyrki Alakuijala}
+\date{14 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Which format should hold high-quality photographs, JPEG XL or AVIF? We compare their reference
+encoders (libjxl 0.13.0; libavif 1.4.2 with libaom 3.15.3) from the equivalent of JPEG quality 85
+up to near-lossless, with HDR images at 10 bits and above as the main case. Quality is matched
+with two objective metrics, the butteraugli 3-norm and ssimulacra2, on a scale defined by JPEG's
+own scores, so that the two encoders' unrelated quality settings play no part.
+
+The answer depends on the quality level. At quality 85 the encoders are equivalent on HDR
+photographs. From quality 90 upward JPEG XL files are smaller and the gap widens: AVIF needs about
+8\% more bits at quality 90, 24\% more at 95 and 64\% more at 98. On 8-bit SDR photographs the two
+metrics disagree up to quality 90, and that range stays open; above it JPEG XL again needs fewer
+bits. AVIF is better on text and graphics. JPEG XL also shrinks existing JPEG files by 20\%
+without loss, and neither format shows seams in 33-megapixel images.
+
+All quality judgements here are made by metrics; no viewing test has been run. Code and data are
+public.
+\end{abstract}
+
+\section{Introduction}
+
+JPEG XL and AVIF are the two modern candidates for replacing JPEG in photography, archives and the
+web. A comparison of the two can mislead in three ways. It can test at low bit rates, where a
+codec's ability to hide heavy loss dominates. It can use 8-bit SDR images only. And it can compare
+the encoders at equal nominal quality settings, although \cmd{cjxl -q 90} and \cmd{avifenc -q 90}
+are on unrelated scales.
+
+This paper addresses a narrower and more practical question: for photographs kept at high quality,
+which format should be used, given the encoders available today? High quality here means the range a photographer or an archive would
+choose, from the equivalent of JPEG quality 85 to quality 98. We prefer HDR material at 10 bits
+and above, because that is where JPEG cannot follow and a new format is unavoidable. The intended
+readers are photographers, archives and services that deliver HDR or high-quality images. Most
+images on the web are served below this range (Section~\ref{sec:web}), and for them this study
+gives only indications.
+
+Our answer is that it depends on the quality level. Near quality 85 the two reference encoders are
+close, and on ordinary 8-bit photographs the two metrics we use disagree about which is ahead.
+Towards the top of the range JPEG XL needs clearly fewer bits. The rest of the paper shows how
+far each half of that answer can be trusted.
+
+The contributions are:
+\begin{enumerate}
+\item A quality scale that is independent of both encoders. Each level is defined by the scores
+  libjpeg-turbo reaches at that quality setting, and each encoder's rate-distortion curve is
+  interpolated to that score per image.
+\item A paired statistical treatment with the image as the unit of analysis: geometric-mean bit
+  ratios with bootstrap confidence intervals, equivalence tests and correction for multiple
+  comparisons.
+\item Measurements beyond compression density that decide real deployments: encoding and decoding
+  time, behaviour at partition boundaries in 33-megapixel images, worst-case error for archiving,
+  lossless recompression of existing JPEGs, fixed file overhead, determinism, decoder memory and
+  rate control.
+\item A survey of the image quality that 100 popular websites serve, which places the quality
+  levels in context.
+\item A recommendation at quality 85, 90, 95 and 98.
+\end{enumerate}
+
+Everything is reproducible from a public repository: the codec builds at pinned versions, the test
+image selection, more than 25,000 encodes and the analysis.
+
+\section{Background}
+
+\subsection{The formats}
+
+\textbf{JPEG XL} (ISO/IEC 18181~\cite{iso18181-1,alakuijala2019jpegxl,sneyers2025jpegxl}) is a still-image format. Its lossy mode codes
+variable-size DCT blocks in the XYB colour space, with adaptive quantisation and restoration
+filters. An image is coded in groups of $256\times256$ pixels, with low-frequency data in DC groups
+of $2048\times2048$, which allows parallel and region decoding. It supports up to 32 bits per
+sample (floating point; integer samples up to 31 bits), lossless coding, and the lossless transcoding of existing JPEG files with bit-exact
+reconstruction.
+
+\textbf{AVIF}~\cite{avif-spec} stores AV1~\cite{av1-spec,han2021av1} intra frames in the HEIF container. AV1 is a video
+format; its still-image use inherits directional intra prediction, large transforms, in-loop
+restoration filters, and screen-content tools such as palette mode and intra block copy. Sample
+depth is 8, 10 or 12 bits. Decoder support depends on the AV1 profile: Main covers 4:2:0 at 8 and
+10 bits, High adds 4:4:4, and Professional adds 12 bits and 4:2:2. A frame is split into tiles,
+and a very large image can also be stored as a grid of separately coded images.
+
+\subsection{The encoders}
+
+We test the reference encoders, since they are what users run: \cmd{cjxl} from
+libjxl~\cite{libjxl}, and \cmd{avifenc} from libavif with libaom as the AV1
+encoder~\cite{libavif,libaom,dav1d}. In the tested versions libavif selects libaom's \cmd{tune=iq} by default for YUV still images, a
+mode that libaom documents as guided by the ssimulacra2 metric and subjective quality
+checks~\cite{libaom-tune}.
+Decoding uses libjxl and, for AVIF, dav1d.
+
+\subsection{The metrics}
+
+\textbf{Butteraugli}~\cite{alakuijala2017guetzli,butteraugli-repo} models visibility thresholds in an opponent colour space and
+produces a per-pixel error map. We pool the map with a 3-norm, which lies between the mean and the
+maximum and so weights locally concentrated damage more than an average does. For archiving we
+also report the maximum. A value near 1.0 is often read as the limit of a visible difference, by
+analogy with libjxl's distance parameter, but we found no source that establishes this for the
+maximum, and on the CID22 data the maximum correlates less well with subjective scores than the
+3-norm does~\cite{cid22-dataset}.
+
+\textbf{ssimulacra2}~\cite{ssimulacra2-repo,sneyers2023cid22} is a multi-scale structural-similarity metric in XYB,
+fitted to subjective scores; 100 is identical, about 90 is visually lossless and about 70 is high
+quality.
+
+Both metrics are distributed with libjxl. The two encoders stand in a similar relation to one
+metric each: libjxl's development was guided by butteraugli, and libavif's default tuning of
+libaom was guided by ssimulacra2. Neither encoder is optimised to maximise its metric. Each may
+still have a home advantage on the metric that guided it.
+
+JPEG XL's tie to butteraugli is the closer of the two. The butteraugli code is part of the libjxl
+repository~\cite{libjxl}, and the XYB colour space was first developed inside butteraugli. The
+three uses of XYB are not identical, however. Butteraugli applies a logarithmic nonlinearity with
+a bias. JPEG XL and ssimulacra2 apply a cube root, also with a bias. So ssimulacra2 measures in
+the same space in which a JPEG XL encoder quantises, and butteraugli in a related one with the
+same opponent axes; AV1's YCbCr coding shares neither.
+We report both metrics throughout and label any conclusion that holds under only one.
+
+\subsection{Related work}
+
+The comparison closest to ours in subject is the pair of reports from late 2022. The AVIF team
+compared the two formats on 8-bit SDR images by the bit-rate difference under MS-SSIM, averaged
+from 0.1 to 3 bits per pixel, with twelve further metrics and encoding and decoding
+speed~\cite{avifteam2022comparisons}. Sneyers replied with subjective data and argued that most
+of those metrics favour JPEG XL at practical speed presets~\cite{sneyers2022contemplating}. The
+subjective data are the CID22 set: 250 reference images and about 22,000 distorted ones, from
+medium quality to near visually lossless, in 8-bit SDR~\cite{sneyers2023cid22,cid22-dataset}.
+
+A recent overview by JPEG XL's authors reports subjective results in units of just-noticeable
+differences, the smallest steps in quality an observer can detect, on a few images, and
+aggregates under the ColorVideoVDP metric, with earlier encoder
+versions~\cite{sneyers2025jpegxl}. Its findings by content resemble ours: JPEG XL ahead on nature
+images, the two similar on urban scenes, AVIF ahead on illustrations. For HDR it reports AVIF
+better below about 0.5 bits per pixel and JPEG XL about 20\% better above, which agrees with the
+crossover we measure in Section~\ref{sec:hdr}. That source, like this paper, comes from people
+involved in JPEG XL.
+
+Subjective methods for the high-quality range have advanced through the JPEG AIC-3 work, which
+measures quality in just-noticeable differences by boosted triplet
+comparisons~\cite{testolina2025finegrained}, and now include an HDR
+dataset~\cite{jenadeleh2025hdr}. We use none of these data; Section~\ref{sec:threats} returns to
+this. Lossless recompression of JPEG files predates JPEG XL in Lepton~\cite{horn2017lepton} and
+Brunsli~\cite{brunsli-repo}, whose reported savings of about 22--23\% are close to ours.
+
+Our contribution relative to this work is the restriction to high quality with HDR as the main
+case, an encoder-independent quality scale, paired per-image statistics, and the operational
+measurements.
+
+\section{Method}
+
+\subsection{Test images}
+
+Table~\ref{tab:corpora} lists the image sets. The HDR images are chosen by a fixed rule, not by
+hand. PQ is the perceptual quantiser of BT.2100, a transfer function for HDR signals up to 10,000
+nits.
+
+The HDR sources are scene-linear with Rec.\,709 primaries. They are converted to Rec.\,2020
+primaries for storage, so their colours fill only the Rec.\,709 part of that container: the corpus
+has no wide-gamut content. The highlight roll-off is applied to the largest of the three
+channels, which preserves hue. The SDR renditions used for the quality anchor are made from the
+same sources at the same exposure: diffuse white maps to 1.0, a hue-preserving soft shoulder
+compresses values above 0.8, and the result is stored as 8-bit sRGB.
+
+\begin{table}[ht]
+\centering\small
+\caption{Image sets.}\label{tab:corpora}
+\begin{tabularx}{\linewidth}{@{}llp{27mm}L@{}}
+\toprule
+Corpus & Images & Size & Content and preparation \\
+\midrule
+HDR (main) & 24 & $2048\times1024$ & Poly Haven panoramas (CC0)~\cite{polyhaven}, the most-downloaded
+  per content category. Scene-linear EXR, exposure normalised to 203-nit diffuse white, Rec.\,2020,
+  highlights rolled off to 1000 nits (BT.2390), stored as 16-bit PQ~\cite{itu-bt2100,itu-bt2390,itu-bt2408,w3c-png3}. \\
+HDR (large) & 6 & $8192\times4096$ & Six of the above at native resolution. \\
+SDR & 50 & $768\times512$ to $1536\times1024$ & 40 photographs (24 Kodak scans~\cite{kodak}, downscaled camera
+  photos~\cite{imagecompression-info}, high-ISO crops) and 10 text and graphics images, 8-bit sRGB. \\
+Thumbnails & 72 & 64, 128, 256 px & The Kodak images downscaled. \\
+Web JPEGs & 988 & as served & JPEG files served by 40 of 100 surveyed websites. \\
+Camera JPEGs & 24 & 3 to 24 megapixels & 12 camera photos saved by libjpeg-turbo at quality 92
+  4:2:0 and quality 97 4:2:2. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Encoder configurations}
+
+All codecs are built from source at pinned versions: libjxl 0.13.0, libavif 1.4.2, libaom 3.15.3
+and dav1d 1.5.5. Table~\ref{tab:configs} gives the presets. AVIF is 10-bit 4:4:4 for HDR and
+8-bit 4:4:4 for SDR unless stated; 8, 10 and 12 bits and 4:2:0 are tested as variants. Each
+configuration is swept over about 20 quality settings per image. The complete command lines for
+the HDR corpus are
+\begin{quote}\small
+\cmd{cjxl in.png out.jxl -q $q$ -e $e$ --num\_threads=0}\\
+\cmd{avifenc -q $q$ -s $s$ -d 10 -y 444 --cicp 9/16/9 -r full -j 1 in.png out.avif}
+\end{quote}
+with \cmd{-d 8} and no \cmd{--cicp} option for SDR. AVIF thus codes HDR as BT.2020
+non-constant-luminance YCbCr with the PQ transfer function, full range. AV1 can also carry
+ICtCp, which was designed for PQ; we did not try it, while JPEG XL always codes in its own
+perceptual space. For 4:2:0 we use avifenc's default chroma downsampling, without
+\cmd{--sharpyuv}. Subsampling non-constant-luminance chroma in PQ moves some chroma error into
+luminance, which may account for part of the 4:2:0 penalty we report. The input is a PNG file; for HDR it is 16-bit
+with a cICP chunk, which signals the colour space. Decoding for the metrics uses \cmd{djxl --bits\_per\_sample=16} and
+\cmd{avifdec -d 16 --codec dav1d}. All codecs are CMake Release builds compiled with GCC 15.2.
+
+\begin{table}[ht]
+\centering\small
+\caption{Encoder presets.}\label{tab:configs}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Role & JPEG XL & AVIF \\
+\midrule
+Fast & \cmd{cjxl -e 5} & \cmd{avifenc -s 8} \\
+Default (primary comparison) & \cmd{cjxl -e 7} & \cmd{avifenc -s 6} \\
+Slow & \cmd{cjxl -e 9} & \cmd{avifenc -s 4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Quality levels}
+
+Quality level $Q$ is the median butteraugli 3-norm and the median ssimulacra2 that
+libjpeg-turbo~\cite{libjpeg-turbo} reaches at \cmd{-quality $Q$}, 4:4:4, over the corpus
+(Table~\ref{tab:levels}). For the HDR corpus the JPEGs are made from SDR renditions of the same
+images.
+
+\begin{table}[ht]
+\centering\small
+\caption{Quality levels: the targets each encoder is interpolated to.}\label{tab:levels}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{HDR corpus} & \multicolumn{2}{c}{SDR corpus} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Level & butteraugli 3-norm & ssimulacra2 & butteraugli 3-norm & ssimulacra2 \\
+\midrule
+85 & 1.129 & 80.8 & 1.101 & 82.7 \\
+90 & 0.965 & 84.0 & 0.906 & 86.3 \\
+95 & 0.732 & 88.4 & 0.678 & 90.0 \\
+98 & 0.595 & 90.6 & 0.477 & 92.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The level names are JPEG encoder settings, not perceptual units: equal steps in $Q$ are not equal
+steps in visibility, and we do not know how many just-noticeable differences separate two levels.
+Figure~\ref{fig:levels} shows what the JPEG anchor looks like around the lower levels.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figures/jpeg-levels-kodim23.png}
+\caption{What the anchor looks like: a $192\times192$ crop of Kodak image 23, enlarged twofold,
+as the original and as libjpeg-turbo JPEGs at quality 75, 85 and 95 (4:2:0) and 92 (4:4:4), with
+the ssimulacra2 score and bits per pixel of the whole image. The labels refer to percentiles of
+JPEGs served on the web (Section~\ref{sec:web}).}\label{fig:levels}
+\end{figure}
+
+For each image and configuration, the rate-distortion curve is interpolated to give the bits
+needed to reach the target. The curve is first reduced to its monotone envelope, dropping any
+setting that a smaller file beats, and then interpolated linearly in the metric against the
+logarithm of bits per pixel. An image whose curve never reaches the target is counted as not
+reaching it; nothing is extrapolated. We report ratios at fixed levels and no Bj{\o}ntegaard
+rate difference, because an average over a bit-rate range would mix the levels whose separate
+answers are the subject of this paper. The comparison is repeated with levels defined by jpegli~\cite{szabadka2024jpegli} and by WebP~\cite{libwebp}
+to test how much the anchor matters. Both metrics are run in absolute luminance: a 10,000-nit PQ
+intensity target for HDR, and 203 nits for SDR. The HDR setting is the PQ signal range, not the
+content peak, which is 1000 nits. The SDR setting is brighter than much SDR viewing, which makes
+errors in dark regions weigh more than they would at about 100 nits; we did not test the
+sensitivity to it.
+
+Viewing conditions are those built into the metric tools at their default settings; we set no
+viewing distance, display resolution in pixels per degree, or surround. A score therefore refers
+to the tools' assumed observer, not to a stated viewing situation, and a butteraugli value of 1.0
+should not be read as a visibility threshold for an arbitrary display and distance.
+
+\subsection{Statistics}
+
+The image is the unit of analysis. For each image we take the ratio of AVIF bits to JPEG XL bits
+at equal quality and summarise it on the log scale. We report the geometric mean with a 95\%
+bootstrap~\cite{efron1979bootstrap} confidence interval over images (4,000 resamples), a paired $t$-test and Wilcoxon test,
+and equivalence tests~\cite{schuirmann1987comparison} at $\pm5\%$ and $\pm10\%$. These margins are conventional; they are not
+derived from a visibility threshold or from a cost model. The primary comparison was fixed in advance:
+default speeds, both metrics, four levels on the HDR corpus. Its eight $p$-values are
+Holm-corrected for multiple comparisons~\cite{holm1979simple}. All other comparisons (other presets, AVIF variants, the SDR corpus, thumbnails,
+content groups) are exploratory: they were added after the primary results were seen, their
+intervals are not corrected for multiplicity, and the study was not preregistered.
+
+Where one format cannot reach a level on some image, that image is left out of the ratio and
+counted separately. The ratio then understates the other format's advantage.
+
+\subsection{Timing}
+
+Times are from an idle 16-core AMD Ryzen 9 9950X3D. Encoders are timed as command-line tools
+reading PNG, and decoders as library calls producing 16-bit RGB, as the median over six images and
+four quality levels.
+
+\section{Compression density on HDR images}\label{sec:hdr}
+
+\subsection{Default settings}
+
+At default speeds JPEG XL needs fewer bits at every level, and its advantage grows with quality
+(Figure~\ref{fig:hdr}). The two metrics agree.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ymode=log, ratio plot,
+  xmin=0.5, xmax=4.5, ymin=0.9, ymax=2.0,
+  xtick={1,2,3,4}, xticklabels={quality 85, quality 90, quality 95, quality 98},
+  ytick={1,1.25,1.5,2},
+  extra y ticks={1}, extra y tick labels={},
+  extra y tick style={grid style={black, dashed}},
+  nodes near coords, point meta=explicit symbolic,
+  nodes near coords style={font=\scriptsize, text=black},
+]
+\addplot[butteraugli, nodes near coords align={anchor=east, xshift=-2pt}] table[x=x, y=y, meta=label,
+  y error plus expr=\thisrow{hi}-\thisrow{y}, y error minus expr=\thisrow{y}-\thisrow{lo}] {
+x     y     lo    hi    label
+0.9   1.034 0.966 1.102 1.03
+1.9   1.079 1.020 1.137 1.08
+2.9   1.244 1.182 1.314 1.24
+3.9   1.641 1.462 1.855 1.64
+};
+\addlegendentry{matched by butteraugli 3-norm}
+\addplot[ssimulacra, nodes near coords align={anchor=west, xshift=2pt}] table[x=x, y=y, meta=label,
+  y error plus expr=\thisrow{hi}-\thisrow{y}, y error minus expr=\thisrow{y}-\thisrow{lo}] {
+x     y     lo    hi    label
+1.1   1.045 0.968 1.121 1.04
+2.1   1.086 1.015 1.155 1.09
+3.1   1.271 1.183 1.383 1.27
+4.1   1.452 1.343 1.577 1.45
+};
+\addlegendentry{matched by ssimulacra2}
+\end{axis}
+\end{tikzpicture}
+\caption{HDR: AVIF bits $\div$ JPEG XL bits at equal quality, cjxl effort 7 against avifenc speed 6 (10-bit 4:4:4). Geometric mean over 24 images with 95\% bootstrap interval;
+log scale. Above the dashed line JPEG XL is smaller. At quality 98 the ssimulacra2 ratio covers 23
+images.}\label{fig:hdr}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Quality 85.} The difference is not significant (Holm-adjusted $p = 0.53$), and the
+  equivalence test accepts $\pm10\%$ ($p = 0.04$). It depends on content: AVIF needs up to 25\%
+  fewer bits on smooth images such as clear skies and studio backdrops, and JPEG XL needs 10--35\%
+  fewer on detailed ones. The ratio rises with image complexity (Spearman $\rho = 0.64$), crossing
+  1.0 near 0.45 bits per pixel. Detailed images dominate storage, so in total size AVIF needs
+  11\% more (95\% CI 5--17\%).
+\item \textbf{Quality 90.} The advantage of about 8\% is consistent with the trend but does not
+  survive correction for multiple comparisons ($p = 0.06$).
+\item \textbf{Quality 95 and 98.} JPEG XL needs fewer bits on all or nearly all images
+  ($p < 0.001$). At quality 98, 10-bit AVIF nears its precision limit: its highest setting reaches
+  a butteraugli 3-norm of 0.26 at 7.2 bits per pixel, while JPEG XL reaches 0.17 at 3.7.
+\end{itemize}
+
+\subsection{Settings to type, and absolute sizes}
+
+Table~\ref{tab:settings} translates the levels into encoder settings and file sizes. The settings
+are medians over images: the setting a given image needs varies, which
+Section~\ref{sec:worst} quantifies. Figure~\ref{fig:rd} gives the whole rate--quality curves
+from which the ratios at the four levels are read.
+
+\begin{table}[ht]
+\centering\small
+\caption{Default presets, matched by butteraugli 3-norm: the median \cmd{-q} setting that
+reaches each level, and the geometric-mean bits per pixel at the level. SDR settings are over the
+50-image corpus and SDR sizes over its 40 photographs. In parentheses: the number of images on
+which the encoder reaches the level, when not all.}\label{tab:settings}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{HDR, 10-bit AVIF} & \multicolumn{4}{c}{SDR, 8-bit AVIF} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+ & \multicolumn{2}{c}{\cmd{-q}} & \multicolumn{2}{c}{bits per pixel} &
+   \multicolumn{2}{c}{\cmd{-q}} & \multicolumn{2}{c}{bits per pixel} \\
+Level & cjxl & avifenc & cjxl & avifenc & cjxl & avifenc & cjxl & avifenc \\
+\midrule
+85 & 83.4 & 84.6 & 0.58 & 0.59 & 83.5 & 78.3 & 1.16 & 1.36 \\
+90 & 86.8 & 88.3 & 0.68 & 0.74 & 87.7 & 85.4 & 1.46 & 1.93 \\
+95 & 91.0 & 92.7 & 0.90 & 1.12 & 91.8 & 94.2 (39) & 2.13 & 3.73 (37) \\
+98 & 93.3 & 95.9 & 1.10 & 1.80 & 95.7 & 98.3 (11) & 3.57 & 7.93 (9) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Matched by ssimulacra2 instead, the median settings on the SDR corpus are \cmd{cjxl -q} 86.5,
+90.5, 94.3 and 97.1 and \cmd{avifenc -q} 75.1, 83.7, 91.2 and 97.6. The two metrics thus place
+the same level at clearly different avifenc settings, which is the disagreement of
+Section~\ref{sec:sdrphotos} seen from the user's side. \cmd{avifenc -q} takes integers only.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.93\linewidth, height=66mm,
+  xmode=log, log ticks with fixed point,
+  xmin=0.3, xmax=2.6, ymin=0.25, ymax=1.7,
+  xtick={0.3,0.5,0.75,1,1.5,2,2.5},
+  xlabel={bits per pixel (geometric mean over 24 images)},
+  ylabel={butteraugli 3-norm (lower is better)},
+  axis lines=left, tick align=outside, ymajorgrids, grid style={gray!25},
+  extra y ticks={1.129,0.965,0.732,0.595},
+  extra y tick labels={85,90,95,98},
+  extra y tick style={ticklabel pos=right, grid style={black!50, dashed}, font=\scriptsize},
+  legend style={draw=none, at={(0.98,0.98)}, anchor=north east, font=\small},
+  legend cell align=left, thick, no markers]
+\addplot[blue!70!black] table[x=bpp, y=score] {data/rd_hdr_ba_p3_jxl-e7.dat};
+\addlegendentry{JPEG XL, \cmd{cjxl -e 7}}
+\addplot[red!70!black, dashed] table[x=bpp, y=score] {data/rd_hdr_ba_p3_avif-s6.dat};
+\addlegendentry{AVIF 10-bit, \cmd{avifenc -s 6}}
+\addplot[gray!70!black, densely dotted] table[x=bpp, y=score] {data/rd_hdr_ba_p3_avif-s6-12bit.dat};
+\addlegendentry{AVIF 12-bit, \cmd{avifenc -s 6 -d 12}}
+\end{axis}
+\end{tikzpicture}
+\caption{HDR rate--quality curves: at each butteraugli 3-norm, the geometric mean over the 24
+images of the bits per pixel needed to reach it. Dashed horizontal lines mark quality levels 85 to 98. The 10-bit AVIF curve is drawn only where all images reach the score.}\label{fig:rd}
+\end{figure}
+
+\subsection{Three ways to summarise the same encodes}\label{sec:summaries}
+
+The main analysis pushes every image to one score per level, and averages the per-image ratios.
+Two other summaries of the same encodes answer different questions (Table~\ref{tab:summaries}).
+Matching each image to its \emph{own} libjpeg-turbo score at that setting asks what it takes to
+replace each JPEG by something equally good; easy images then get higher targets than hard ones.
+The ratio of total sizes asks what a whole collection costs to store.
+
+\begin{table}[ht]
+\centering\small
+\caption{HDR, default presets, butteraugli 3-norm: AVIF bits $\div$ JPEG XL bits under three
+summaries, with 95\% bootstrap intervals. Above 1, JPEG XL is smaller. The last two rows are exploratory.}\label{tab:summaries}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Quality 85 & Quality 90 & Quality 95 & Quality 98 \\
+\midrule
+Corpus target, geometric mean & 1.03 [0.97--1.10] & 1.08 [1.02--1.14] & 1.24 [1.18--1.31] & 1.64 [1.46--1.86] \\
+Per-image target, geometric mean & 1.04 [0.97--1.11] & 1.09 [1.02--1.17] & 1.24 [1.11--1.39] & 1.38 [1.22--1.55] \\
+Corpus target, total size & 1.11 [1.05--1.17] & 1.13 [1.08--1.18] & 1.23 [1.16--1.31] & 1.48 [1.34--1.67] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The conclusions do not depend on the choice. The size of the advantage at quality 98 does: it is
+1.64\x{} against one corpus-wide target and 1.38\x{} against per-image targets. By ssimulacra2 the
+per-image ratios are 1.08, 1.14, 1.28 and 1.46, close to the corpus-target ones at the top and
+somewhat higher at quality 85 and 90. For the SDR photographs, total sizes give 1.15, 1.27, 1.71
+and 2.28\x{} by butteraugli and 0.96, 1.00, 1.09 and 1.34\x{} by ssimulacra2, again close to the
+geometric means of Figure~\ref{fig:sdr}.
+
+\subsection{The worst images, not the median}\label{sec:worst}
+
+A viewer remembers the worst image of a set, and a service usually applies one setting to all
+images. To bring 90\% of the images to a level with a single setting, an operator must use the
+setting that the 90th-percentile image needs. Table~\ref{tab:margin} gives what that costs in
+bits, relative to giving every image exactly the setting it needs. JPEG XL's setting is the more
+predictable on this corpus, and the difference grows with quality. On the SDR corpus the two
+encoders are about equal in this respect.
+
+\begin{table}[ht]
+\centering\small
+\caption{Bits spent to bring 90\% of the 24 HDR images to a level with one setting, relative to
+a per-image setting (geometric mean; 1.00 would be perfectly predictable). Butteraugli
+3-norm.}\label{tab:margin}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Quality 85 & Quality 90 & Quality 95 & Quality 98 \\
+\midrule
+\cmd{cjxl -e 7} & 1.24\x & 1.23\x & 1.17\x & 1.12\x \\
+\cmd{avifenc -s 6} & 1.29\x & 1.27\x & 1.33\x & 1.38\x \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What the errors look like}
+
+Equal scores do not mean equal appearance. The two encoders fail in different ways, and viewers do
+not weigh loss of texture and added noise or ringing alike; neither metric has been shown to
+weigh them as people do. In our search for the largest local errors in the $8192\times4096$
+encodes, all the largest ones were in AVIF, and those we inspected were faint low-contrast detail smoothed away
+(Figure~\ref{fig:artefacts}). We did not make the corresponding catalogue of JPEG XL's typical
+errors, so the figure illustrates one failure mode and is not a comparison.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.48\linewidth]{figures/avif-wall-stains.png}\hfill
+\includegraphics[width=0.48\linewidth]{figures/avif-cloud.png}
+\caption{Two of the largest local errors, each as original (left) and decoded AVIF (right),
+$192\times192$ pixels, tone-mapped to SDR for print. Left pair: faint stains on a wall are
+smoothed away at the quality 85 level. Right pair: the texture of a small cloud is smoothed at the
+quality 90 level.}\label{fig:artefacts}
+\end{figure}
+
+\subsection{Presets, bit depth and chroma subsampling}
+
+Slower presets narrow the gap: \cmd{cjxl -e 9} against \cmd{avifenc -s 4} is level at quality 85
+and 90 and favours JPEG XL by 14\% at 95 and 35\% at 98.
+
+The AVIF variant matters more than the preset (Table~\ref{tab:variants}).
+
+\begin{table}[ht]
+\centering\small
+\caption{AVIF bits $\div$ JPEG XL bits by butteraugli, per AVIF variant, against \cmd{cjxl -e 7}.
+In parentheses: the number of the 24 images that the variant can bring to the level at all, when
+below 24. Above 1, JPEG XL is smaller.}\label{tab:variants}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+AVIF variant & AV1 profile & Quality 85 & Quality 90 & Quality 95 & Quality 98 \\
+\midrule
+8-bit 4:4:4 & High & 2.86\x{} (8) & 2.44\x{} (5) & 1.85\x{} (2) & 1.69\x{} (1) \\
+10-bit 4:2:0 & Main & 1.07\x{} & 1.16\x{} (23) & 1.38\x{} (21) & 1.76\x{} (16) \\
+10-bit 4:4:4 & High & 1.03\x{} & 1.08\x{} & 1.24\x{} & 1.64\x{} \\
+12-bit 4:4:4 & Professional & 0.98\x{} & 1.00\x{} & 1.05\x{} & 1.14\x{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{8-bit AVIF cannot carry PQ HDR at these qualities.} Converting the source to 8-bit
+  BT.2020 YCbCr and back without compression gives the same error, so the limit is 8-bit PQ, not
+  the encoder.
+\item \textbf{4:2:0 costs bits at every level}, and 10-bit 4:2:0 is the AVIF variant with the
+  widest decoder support.
+\item \textbf{12-bit AVIF is level with JPEG XL up to quality 95}, but it requires the
+  Professional profile.
+\end{itemize}
+
+The 12-bit result suggests that much of 10-bit AVIF's deficit at the top levels comes from sample
+precision and not from AV1's coding tools: with two more bits the same encoder at the same preset
+closes most of the gap (Figure~\ref{fig:rd}). We did not isolate the mechanism. For users the
+consequence is the same either way, since 12-bit AVIF is rarely decodable.
+
+\subsection{Robustness}
+
+\begin{itemize}
+\item \textbf{Anchor.} Defining the levels with jpegli gives nearly the same targets and the same
+  conclusions. WebP's scale saturates near libjpeg-turbo quality 92--93; at its top two levels
+  JPEG XL's advantage is 1.11\x{} and 1.15\x{}, in line with the trend.
+\item \textbf{Encoder options.} A search over libaom options found a setting
+  (\cmd{deltaq-mode=3}, \cmd{qm-min=0}, \cmd{qm-max=8}) that saves 6--12\% of AVIF's bits on
+  held-out images. It brings quality 85--90 to a tie and leaves AVIF 14--32\% larger at 95--98.
+  JPEG XL's options were not searched in the same way.
+\item \textbf{Lower quality.} At quality 70--80 the default-speed formats tie on this corpus
+  (0.98--1.01\x). The JPEG XL advantage is a high-quality effect.
+\end{itemize}
+
+\subsection{Worst-case error and lossless coding}
+
+An archive asks whether any part of an image is visibly changed, which the butteraugli maximum
+measures. For the same maximum, default AVIF needs 1.75--1.9\x{} the bits of default JPEG XL.
+10-bit AVIF levels off at a median maximum of 0.70 even at its highest setting, where JPEG XL
+reaches 0.20 for about the same bits.
+
+JPEG XL stores the 16-bit sources losslessly at a median of 25.6 bits per pixel (\cmd{cjxl -q
+100}). AV1 stops at 12 bits: \cmd{avifenc -l -d 12} needs a median of 17.1 bits per pixel and
+\cmd{-d 10} needs 10.7, each for a rounded copy of the source. Compressing exactly those rounded
+images with cjxl, AVIF's lossless files are 1.39\x{} the size of JPEG XL's at both depths. Only
+default efforts were run, and lossless encoding time was not measured.
+
+\section{Compression density on 8-bit SDR images}
+
+Most published images are 8-bit SDR, and the median JPEG on the web sits near quality 80
+(Section~\ref{sec:web}), so the comparison is repeated on 50 SDR images with levels from 70 to 98.
+
+\subsection{Photographs}\label{sec:sdrphotos}
+
+On SDR photographs the metrics disagree at the lower levels (Figure~\ref{fig:sdr}). ssimulacra2
+gives AVIF 3--9\% fewer bits up to quality 85; butteraugli gives JPEG XL fewer bits from quality
+80 up.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ymode=log, ratio plot, height=70mm,
+  xmin=0.5, xmax=7.5, ymin=0.8, ymax=2.6,
+  xtick={1,...,7}, xticklabels={70, 75, 80, 85, 90, 95, 98}, xlabel={quality level},
+  ytick={1,1.25,1.5,2,2.5},
+  extra y ticks={1}, extra y tick labels={},
+  extra y tick style={grid style={black, dashed}},
+  nodes near coords, point meta=explicit symbolic,
+  nodes near coords style={font=\scriptsize, text=black},
+]
+\addplot[butteraugli, nodes near coords align={anchor=east, xshift=-2pt}] table[x=x, y=y, meta=label,
+  y error plus expr=\thisrow{hi}-\thisrow{y}, y error minus expr=\thisrow{y}-\thisrow{lo}] {
+x     y     lo    hi    label
+0.87  1.003 0.968 1.043 1.00
+1.87  1.032 0.995 1.074 1.03
+2.87  1.098 1.057 1.139 1.10
+3.87  1.167 1.123 1.213 1.17
+4.87  1.318 1.239 1.412 1.32
+5.87  1.754 1.551 2.020 {1.75 (37)}
+6.87  2.217 2.012 2.441 {2.22 (9)}
+};
+\addlegendentry{matched by butteraugli 3-norm}
+\addplot[ssimulacra, nodes near coords align={anchor=west, xshift=2pt}] table[x=x, y=y, meta=label,
+  y error plus expr=\thisrow{hi}-\thisrow{y}, y error minus expr=\thisrow{y}-\thisrow{lo}] {
+x     y     lo    hi    label
+1.13  0.908 0.875 0.942 0.91
+2.13  0.919 0.886 0.953 0.92
+3.13  0.945 0.915 0.979 0.94
+4.13  0.968 0.938 1.002 0.97
+5.13  1.024 0.986 1.072 1.02
+6.13  1.140 1.073 1.231 1.14
+7.13  1.377 1.275 1.495 {1.38 (38)}
+};
+\addlegendentry{matched by ssimulacra2}
+\end{axis}
+\end{tikzpicture}
+\caption{SDR photographs: AVIF bits $\div$ JPEG XL bits at equal quality, cjxl effort 7 against avifenc speed 6 (8-bit 4:4:4). Geometric mean over 40 photographs with 95\% bootstrap
+interval; log scale. Below the dashed line AVIF is smaller. A number in parentheses is the count
+of photographs on which AVIF reaches the level, when below 40.}\label{fig:sdr}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Up to quality 85 the result depends on the metric.} Each encoder leads on the metric
+  that guided its development, so neither lead is safe evidence of a visible difference. Only a viewing
+  test can settle this range.
+\item \textbf{At quality 90} butteraugli favours JPEG XL by 24\% fewer bits and ssimulacra2 shows
+  a tie. We treat this level as unresolved too.
+\item \textbf{At quality 95 and 98 both metrics favour JPEG XL.}
+\item \textbf{8-bit AVIF runs out of precision.} By butteraugli it cannot reach quality 98 on 31
+  of 40 photos, nor quality 95 on 3. JPEG XL reaches every level on every image. 10-bit AVIF
+  reaches more and narrows the butteraugli gap to 1.03--1.35\x{} from quality 85 up.
+\end{itemize}
+
+\subsection{Text and graphics}\label{sec:text}
+
+AVIF is much better on the 10 synthetic text and graphics images: where both formats reach a level
+it needs about a third to two thirds of JPEG XL's bits on both metrics. AV1's screen-content tools
+are the likely reason, which we did not verify. The group is small and many levels are reached on
+only a few images, so the size of the effect is uncertain; its direction is not. Both metrics were
+built for photographs. For text the relevant criterion is legibility, which we did not measure.
+
+\subsection{Subsampling, thumbnails and JPEG}
+
+\begin{itemize}
+\item \textbf{4:2:0 AVIF}, the form most websites serve, falls behind from quality 85
+  (butteraugli) or 90 (ssimulacra2). At quality 90 it needs 1.21\x{} (ssimulacra2) and 1.33\x{}
+  (butteraugli) JPEG XL's bits.
+\item \textbf{Thumbnails.} At 64 pixels AVIF needs about 1.10\x{} JPEG XL's bits by butteraugli,
+  mostly container overhead. At 128 and 256 pixels AVIF needs 0.87--0.97\x{} up to quality 85, and
+  JPEG XL needs fewer from quality 90.
+\item \textbf{Both formats beat JPEG, but a modern JPEG encoder comes closer than expected.}
+  libjpeg-turbo 4:2:0 needs 1.5--1.9\x{} JPEG XL's bits. jpegli 4:4:4 needs 1.3--1.5\x: where
+  only JPEG can be decoded, changing the encoder recovers a good part of the gap.
+\item \textbf{Why 8-bit AVIF is the SDR baseline.} It is what websites serve
+  (Section~\ref{sec:web}) and what the sources contain. 10-bit AVIF of 8-bit sources is the better
+  choice at the top levels, as noted above, and costs nothing in profile support at 4:2:0.
+\end{itemize}
+
+\section{Encoding and decoding speed}
+
+At default settings JPEG XL encodes about twice as fast as AVIF on one thread, and decodes large
+images 2.7\x{} faster on 16 threads (Table~\ref{tab:speed}).
+
+\begin{table}[ht]
+\centering\small
+\caption{Encoding and decoding time in seconds, HDR images, default settings.}\label{tab:speed}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & 2 megapixels, & 33 megapixels, & 33 megapixels, \\
+ & 1 thread & 1 thread & 16 threads \\
+\midrule
+Encode, \cmd{cjxl -e 7} & 0.59 & 9.1 & 5.4 \\
+Encode, \cmd{avifenc -s 6} & 1.48 & 17.5 & 5.9 \\
+Decode, JPEG XL & 0.034 & 0.429 & 0.122 \\
+Decode, AVIF (dav1d and conversion to RGB) & 0.034 & 0.624 & 0.334 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Encoding.} With 16 threads the default settings are close, because avifenc scales
+  better with threads than cjxl does.
+\item \textbf{Decoding.} Single-thread decoding of a 2-megapixel image takes the same time in
+  both. Of AVIF's 0.334\,s at 33 megapixels, 0.220\,s is AV1 decoding and the rest is libavif's
+  conversion to RGB, which a renderer that consumes YUV directly could skip.
+\item \textbf{Presets.} On the 8-bit corpus, single-thread encoding runs at 7.2, 3.9 and 0.66
+  megapixels per second for \cmd{cjxl -e 5}, \cmd{-e 7} and \cmd{-e 9}, and at 4.9, 1.4 and 0.21
+  for \cmd{avifenc -s 8}, \cmd{-s 6} and \cmd{-s 4}.
+\item \textbf{Encoder memory at 33 megapixels.} \cmd{cjxl -e 7} peaks at 0.85\,GiB,
+  \cmd{avifenc -s 6} at 1.2\,GiB and \cmd{avifenc -s 4} at 1.6\,GiB. \cmd{cjxl -e 9} is an outlier
+  at 8.8\,GiB, and takes 69\,s with 16 threads because it barely uses them. We have not
+  investigated whether this is intended behaviour.
+\end{itemize}
+
+These times matter to operators more than to viewers: a 34\,ms decode is not perceptible. What a
+viewer experiences is the time until a usable picture appears on a slow connection, which depends
+on progressive rendering and was not measured.
+
+The density results should be read together with these times. The default presets are not matched
+in effort: at equal single-thread encoding time JPEG XL could run a slower preset, and with many
+threads AVIF could.
+
+\section{Very large images}
+
+Neither format shows artefacts caused by its internal partitioning in $8192\times4096$ images at
+default settings.
+
+Both formats divide a large image. JPEG XL uses $256\times256$ groups and $2048\times2048$ DC
+groups. AV1's limits on tile size force at least four tiles at this size, with boundaries at
+column 4096 and row 2048. We ran three tests on six images at four quality levels.
+
+\begin{enumerate}
+\item \textbf{Average error across boundaries.} The step in error across each partition boundary
+  is compared with the step across ordinary block edges. In both formats the boundaries are within
+  a few percent of ordinary edges. The test does detect seams in a positive control, an AVIF grid
+  of eight separately coded $2048\times2048$ cells, where the boundary columns stand out by
+  1.2--1.5\x.
+\item \textbf{Largest error near boundaries.} An encoder could hide a seam by smoothing it, which
+  leaves the average clean but destroys detail locally. The largest butteraugli error near each
+  boundary is therefore compared with that near neighbouring block edges. The median ratio is
+  0.97--1.00 in both formats. Two apparent exceptions lie on the middle row, which is also the
+  horizon of these panoramas; shifting the image by 1,024 pixels leaves the values unchanged
+  within 0.04, so the content causes them and not the boundary.
+\item \textbf{Global quality.} Each $2048\times2048$ region has the same quality inside the full
+  encode as when encoded alone (butteraugli within $\pm0.04$, ssimulacra2 within $\pm0.6$), and
+  the full files are within 1\% of the summed size of the separately coded regions.
+\end{enumerate}
+
+AVIF shows a few large local errors, about 0.04--0.2 per 1,000 boundary pieces against 0.02--0.08
+at ordinary edges. They are faint detail smoothed away, such as stains on a wall or a small cloud,
+and they recur at the same place in encodes whose boundaries lie elsewhere. They come from AV1's
+smoothing, not from its tiles.
+
+\section{Existing JPEGs and what the web serves}\label{sec:web}
+
+\subsection{What websites serve}
+
+We loaded the home page and up to two linked pages of 100 popular websites with a current Chrome,
+from one location in Europe on one day, and measured the images of the 57 sites that allowed it.
+
+\begin{itemize}
+\item \textbf{Formats.} Averaged over sites, the image shares are JPEG 30\%, WebP 31\%, AVIF 25\%
+  and PNG 14\%. Seventeen sites serve AVIF, mostly as 8-bit 4:2:0. None served JPEG XL, which
+  Chrome did not request.
+\item \textbf{Quality.} The median site serves JPEG at about quality 85, and WebP at cwebp's
+  default of 80.
+\item \textbf{In metric terms.} Mapped onto the SDR corpus through quantisation tables and,
+  independently, through bits per pixel, the median served JPEG file scores about ssimulacra2 80,
+  with quartiles near 73 and 87. Files in 4:2:0 (median quality 80) score about 77 and files in
+  4:4:4 (median quality 94) about 89.
+\end{itemize}
+
+For comparison, the HTTP Archive's 2024 crawl of the whole web counts JPEG at 32\% of all images
+and AVIF at 1\%~\cite{judis2024media}. Our AVIF share is far higher because we sample popular
+sites, request images as a current Chrome does, and average over sites instead of images.
+
+These choices are behavioural evidence in their own right. Operators of large sites have long
+experience of what quality their users accept and of what slower pages cost them, and the median
+near quality 80--85 is where that trade-off has settled for them.
+
+The web's median thus lies just below this study's quality 85 level, and about a quarter of served
+JPEGs lie at or above the quality 90 level. The range studied here covers the upper half of what
+is served.
+
+\subsection{Moving existing JPEGs}
+
+When only the JPEG exists, the formats offer different operations. JPEG XL recodes the JPEG's DCT
+coefficients losslessly. AVIF must decode the JPEG to pixels and encode again, which adds a second
+generation of loss.
+
+\begin{table}[ht]
+\centering\small
+\caption{Lossless JPEG recompression with \cmd{cjxl} effort 7. Savings are relative to the JPEG
+file.}\label{tab:recompress}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+JPEG set & Files & Saving, all files together & Saving, median file & Bit-exact round trip \\
+\midrule
+Web, all & 986 & 20.2\% & 14.3\% & 986 of 986 \\
+Web, baseline & 772 & 20.5\% & 15.2\% & all \\
+Web, progressive & 214 & 14.3\% & 9.2\% & all \\
+Web, under 200 pixels & 187 & 20.2\% & 5.5\% & all \\
+Camera-style, 3--24 megapixels & 24 & 19.8\% & 19.8\% & all \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Effort 7 transcodes at about 57 megapixels per second on one core; effort 9 saves 0.7 percentage
+points more for about eight times the CPU time (Table~\ref{tab:recompress}). Two CMYK files were refused. The files are clustered: three of the 40 sites hold 64\% of the
+bytes, and per-site savings range from 8\% to 63\% with a median of 17\%. Resampling whole
+sites, the 95\% interval of the total saving is 17.3--21.7\%. The smallest thumbnails
+gain little and some grow.
+
+For AVIF, the 24 camera-style JPEGs have originals, so the total loss can be measured
+(Table~\ref{tab:camera}).
+
+\begin{table}[ht]
+\centering\small
+\caption{Camera-style JPEGs against their originals; medians over 12 images. The JPEG and its
+JPEG XL transcode are the same image. AVIF is taken at the JPEG XL file's size.}\label{tab:camera}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{JPEG = JPEG XL transcode} & \multicolumn{2}{c}{AVIF at the same size} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Camera JPEG & ssimulacra2 & butteraugli 3-norm & ssimulacra2 & butteraugli 3-norm \\
+\midrule
+Quality 92, 4:2:0 & 84.9 & 0.92 & 81.4 & 1.20 \\
+Quality 97, 4:2:2 & 89.9 & 0.60 & 87.3 & 0.81 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At equal size the AVIF re-encode is about 3 ssimulacra2 points and 30\% in butteraugli worse than
+the JPEG it replaces. On all 24 images, AVIF stays below the JPEG on both metrics even at
+\cmd{avifenc -q 95}, the highest setting tried, where its file is larger than the JPEG XL one for
+17 of them. This is a statement about the settings tried: higher settings, up to lossless, would
+reach the JPEG's quality at a still larger size.
+
+AVIF is smaller only when a step down in quality is accepted. For web JPEGs of quality 90 and
+above, AVIF stays within ssimulacra2 85 of the decoded JPEG at about 0.4\x{} the JPEG XL size. For
+web JPEGs below quality 80 it needs as many bytes as the lossless JPEG XL file, or more.
+
+\section{Operational properties}\label{sec:ops}
+
+Density and speed do not settle a deployment. Table~\ref{tab:ops} collects the other properties we
+measured.
+
+\begin{table}[ht]
+\centering\small
+\caption{Operational properties.}\label{tab:ops}
+\begin{tabularx}{\linewidth}{@{}Lll@{}}
+\toprule
+Property & JPEG XL & AVIF \\
+\midrule
+Smallest possible file ($1\times1$ or $8\times8$ pixels) & 23--34 bytes & 293--304 bytes \\
+Same file for any encoder thread count & yes & no: 1 thread differs from 2, 4, 8 \\
+Same pixels from independent decoders & yes & yes (dav1d and libaom agree) \\
+Decoder peak memory at $8192\times4096$, beyond the output image & about 100\,MiB & about 215\,MiB \\
+One setting for 90\% of images, extra bits, HDR (Table~\ref{tab:margin}) & 1.12--1.24\x & 1.27--1.38\x \\
+Encodes to hit a file size within 3\% & 5--7, never fails & 4--6, fails often at high quality \\
+Decoder machine code, x86-64 & about 2.4\,MB & about 3.2\,MB \\
+Lossless coding of 16-bit sources & yes & no: at most 12 bits \\
+Lossless transcoding of JPEG files & yes & no \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Overhead.} AVIF carries about 270 bytes more in every file, mostly HEIF container
+  boxes. This matters for thumbnails and icons and is negligible for photographs.
+\item \textbf{Determinism.} avifenc chooses AV1 tiling from the thread count, so file size varies
+  by about $\pm0.5\%$ at 33 megapixels. Reproducible builds and content-addressed stores need a
+  fixed thread count.
+\end{itemize}
+
+Not measured here, and relevant to a decision: decoder availability in browsers and operating
+systems, hardware decoding, progressive rendering, resilience to damaged files, energy use and
+generation loss.
+
+\section{Recommendations}
+
+The recommendations apply to the tested encoder versions and rest on metrics alone. Those in
+Table~\ref{tab:recommend} assume that both formats can be decoded where the
+images will be used. Where only one can, that decides the matter.
+
+\begin{table}[ht]
+\centering\small
+\caption{Recommendation per quality level. Ratios and percentages are the bits AVIF needs relative
+to JPEG XL at default speeds; above 1\x, JPEG XL is smaller.}\label{tab:recommend}
+\begin{tabularx}{\linewidth}{@{}lLLL@{}}
+\toprule
+Level & HDR photographs, 10 bits and above & 8-bit SDR photographs & Recommendation \\
+\midrule
+85 & Equivalent: AVIF 1.03\x{} [0.97--1.10] & Metrics disagree: 0.97\x{} (ssimulacra2), 1.17\x{}
+  (butteraugli) & Either. Choose by content, support and the properties in Section~\ref{sec:ops}. \\
+90 & JPEG XL by about 8\% (not significant after correction) & Metrics disagree: 1.02\x{}
+  (ssimulacra2), 1.32\x{} (butteraugli) & HDR: JPEG XL, by a modest margin. SDR: open. \\
+95 & JPEG XL by 24--27\% & JPEG XL by 14--75\% & JPEG XL. \\
+98 & JPEG XL by 45--64\% & JPEG XL by 38\% or more; 8-bit AVIF often cannot reach the level &
+  JPEG XL. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Each use assumes a way of viewing. Archive and photographic users inspect images at full
+resolution or enlarged, on large displays, where the top levels matter. Casual viewers mostly see
+images scaled to a phone screen, where differences at these levels are harder to see and the
+recommendations matter less.
+
+By use:
+\begin{itemize}
+\item \textbf{Photographic archives and masters} (quality 95 and above, or lossless): JPEG XL. It
+  needs fewer bits, bounds the worst-case error more tightly, and keeps 16-bit sources exactly.
+\item \textbf{Existing JPEG libraries:} transcode to JPEG XL. It saves about 20\% with no loss and
+  remains reversible.
+\item \textbf{HDR delivery at quality 85--90:} either format. If AVIF is used, 10-bit 4:4:4 is the
+  variant to compare; 10-bit 4:2:0 needs 7--16\% more bits than JPEG XL, and 8-bit is unusable for
+  PQ.
+\item \textbf{Text, screenshots and graphics:} probably AVIF. The evidence is ten synthetic
+  images (Section~\ref{sec:text}), which is enough for a direction and not for a size.
+\item \textbf{Web photographs below quality 85:} outside the range this study was designed for. On
+  our data the formats are within about 10\% of each other, with the sign depending on the metric.
+\item \textbf{Very large images:} no reason to prefer either on grounds of tiling. JPEG XL decodes
+  them faster and with less memory.
+\end{itemize}
+
+\section{Threats to validity}\label{sec:threats}
+
+Three limitations could overturn a conclusion: quality is judged by metrics alone, the HDR corpus
+is a single kind of image from a single source, and each format is represented by one encoder at
+presets that are not matched in effort. The others limit how far the results generalise. We group
+them by what they concern.
+
+\subsection*{The quality judgement}
+\begin{itemize}
+\item \textbf{No human viewing test.} Every quality judgement here is made by a metric. This is
+  the largest limitation. It matters most where the two metrics disagree, on SDR photographs up to
+  quality 90.
+\item \textbf{Metric validity.} We give no evidence of our own that either metric predicts human
+  judgements on HDR PQ images at these quality levels. A subjective HDR dataset now
+  exists~\cite{jenadeleh2025hdr}; we have not checked the metrics against it. Agreement between the two metrics is not independent confirmation: both build on
+  XYB, butteraugli with a logarithmic nonlinearity and ssimulacra2 with the cube root that JPEG XL
+  codes in, and both are distributed with libjxl.
+\item \textbf{Visibility at the top levels.} At quality 95 and 98 both encoders may be
+  indistinguishable from the original under normal viewing. If so, the large bit ratios there
+  compare images that no one can tell apart, and the practically relevant quantity is the bit rate
+  at which each encoder first becomes visibly different from the original. We did not measure it.
+\item \textbf{HDR luminance.} We have no evidence that either metric was validated at HDR
+  luminance. Judging PQ content at up to 1000 nits with them is an extrapolation.
+\item \textbf{Metric provenance.} Butteraugli and ssimulacra2 both come from the JPEG XL
+  ecosystem. libjxl's development was guided by butteraugli, and libavif's default tuning of libaom
+  by ssimulacra2; neither is optimised to maximise its metric. On HDR the metrics agree, which makes a metric artefact less likely there.
+\item \textbf{ssimulacra2 at the top.} On the HDR corpus an invisible 14-bit requantisation
+  already scores 93.6 and no setting scores much above 94, so ssimulacra2 separates quality 95
+  from 98 poorly. It is also unreliable below about 256 pixels.
+\item \textbf{Quality anchor.} Defining levels through libjpeg-turbo is a choice, and it is
+  circular in one respect: a level is JPEG's score on the same metrics that then judge the two
+  encoders, so any metric bias enters twice. For HDR the levels are measured on SDR renditions and
+  applied to PQ images, on the assumption, not tested here, that the metrics' absolute-luminance
+  models make a score mean the same in both. Two other
+  anchors give the same conclusions, and the ratio changes smoothly with the level, so no
+  conclusion rests on a sharp boundary.
+\end{itemize}
+
+\subsection*{The images and how they are viewed}
+\begin{itemize}
+\item \textbf{Corpus.} The HDR images are 24 equirectangular panoramas from one source,
+  tone-mapped by one pipeline. The quality 85 result depends on the share of smooth skies. The SDR
+  photographs include the Kodak set, which is small and old. The text and graphics group has 10
+  synthetic images.
+\item \textbf{Panoramas are not viewed flat.} The HDR images are equirectangular. A viewer sees
+  them through a reprojected window in which regions near the poles are stretched and much of the
+  sky and ground is rarely looked at. Errors are measured on the flat projection, with every
+  pixel weighted equally.
+\item \textbf{Tone mapping.} Every HDR image passed through one exposure rule and one highlight
+  roll-off. We did not test whether another rendering changes the results.
+\item \textbf{Colour.} The corpus has no wide-gamut content, AVIF's ICtCp representation was not
+  tried, and the SDR metric luminance of 203 nits was not varied.
+\item \textbf{Devices and viewing behaviour.} The study has no device dimension. Most images are
+  viewed on phones, whose pixel density hides errors that a desktop monitor shows. Few HDR displays
+  reach 1000 nits, so most viewers see these images remapped by the system, which can hide or
+  amplify errors. Viewers attend to faces, text and salient objects, while both metrics weight
+  every pixel alike and the corpus contains few people.
+\item \textbf{Dependent images.} Some SDR photographs are crops or downscaled versions of the
+  same sources, and the thumbnails derive from the Kodak set. The bootstrap treats images as
+  independent, so those intervals are somewhat too narrow.
+\end{itemize}
+
+\subsection*{The encoders}
+\begin{itemize}
+\item \textbf{Encoder settings and versions.} Encoders are run close to their defaults, at one
+  version each. A search over libaom options recovered 6--12\% for AVIF; libjxl was not searched.
+  Other AV1 encoders were not tested. Results describe these encoders, not the formats' limits.
+\item \textbf{Unmatched effort.} The default presets differ in encoding time by about a factor of
+  two on one thread.
+\item \textbf{Recompression settings.} AVIF re-encoding was tried up to \cmd{-q 95} only.
+\end{itemize}
+
+\subsection*{The analysis and the smaller studies}
+\begin{itemize}
+\item \textbf{Exploratory analyses.} Only the eight primary tests are corrected for
+  multiplicity. The many secondary ratios should be read as descriptive.
+\item \textbf{Missing levels.} Where a format cannot reach a level on some images, the ratio
+  covers the remaining images and understates the gap.
+\item \textbf{Web survey.} One day, one location, no login, and 57 of 100 sites measurable. The
+  camera-style JPEGs are simulated with libjpeg-turbo, not taken from cameras.
+\item \textbf{Timing.} One machine and one architecture.
+\end{itemize}
+
+\section{Conclusion}
+
+For high-quality photographs the choice between JPEG XL and AVIF, as their reference encoders
+stand, depends on the quality level. The findings describe libjxl 0.13.0 and libavif 1.4.2 with
+libaom 3.15.3, not the limits of the formats. At
+the equivalent of JPEG quality 85 the two reference encoders are equivalent on HDR photographs
+within about 10\%, and on SDR photographs the two metrics point in opposite directions. From
+quality 90 upward AVIF needs more bits on HDR images: about 8\% more at 90, a quarter more at 95
+and about half more at 98. On SDR photographs 8-bit AVIF runs out of precision at the top. JPEG XL
+also encodes faster on one thread, decodes large images faster, keeps 16-bit sources losslessly
+and shrinks existing JPEG files by a fifth without loss. AVIF appears better for text and graphics, on a small sample. Neither format shows tiling artefacts in 33-megapixel images.
+
+The most useful next step is a viewing test at quality 80--90 on SDR photographs, where the
+metrics disagree. Further work includes other AV1 encoders, generation loss, progressive decoding,
+energy use, and real camera JPEGs.
+
+Until then, one result stands on both metrics, for HDR and for SDR photographs alike: from quality 95 upward,
+JPEG XL's reference encoder needs fewer bits than AVIF's.
+
+\section*{Reproducibility}
+
+All scripts, measurements and per-image results are in the public repository
+\url{https://github.com/jyrkialakuijala/avif-or-jxl} under the BSD 3-Clause licence. Codecs are
+built from source at pinned versions without root access. Test images are downloaded and
+checksum-verified, not redistributed. Bootstrap resampling uses xoshiro256** seeded through
+splitmix64~\cite{blackman2021scrambled,steele2014splittable} with a fixed seed, so every interval is reproducible.
+
+\section*{Competing interests}
+
+The author is the original author of butteraugli, one of the two metrics used here, developed
+the XYB colour space within it, and is a co-author of the JPEG XL format and of its reference
+implementation libjxl. Both metrics are
+reported throughout so that no conclusion rests on butteraugli alone.
+% TO CONFIRM BY THE AUTHOR: affiliation, funding, and any further interests to declare.
+
+\bibliographystyle{unsrturl}
+\bibliography{references}
+
+\end{document}
