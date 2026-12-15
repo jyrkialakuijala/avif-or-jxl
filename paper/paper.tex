@@ -52,11 +52,13 @@ own scores, so that the two encoders' unrelated quality settings play no part.
 The answer depends on the quality level. At quality 85 the encoders are equivalent on HDR
 photographs. From quality 90 upward JPEG XL files are smaller and the gap widens: AVIF needs about
 8\% more bits at quality 90, 24\% more at 95 and 64\% more at 98. On 8-bit SDR photographs the two
-metrics disagree up to quality 90, and that range stays open; above it JPEG XL again needs fewer
-bits. AVIF is better on text and graphics. JPEG XL also shrinks existing JPEG files by 20\%
+metrics disagree up to quality 90, and that range stays open; above it both favour JPEG XL. AVIF is better on text and graphics. JPEG XL also shrinks existing JPEG files by 20\%
 without loss, and neither format shows seams in 33-megapixel images.
 
-All quality judgements here are made by metrics; no viewing test has been run. Code and data are
+All quality judgements here are made by metrics. Checked against two public sets of human
+ratings, made with older encoders, both metrics lean towards JPEG XL on SDR images, by about
+12\% and 22\% in bits, and towards AVIF on HDR images. On SDR only the largest differences we
+report exceed that lean. We ran no viewing test of our own. Code and data are
 public.
 \end{abstract}
 
@@ -645,11 +647,13 @@ of photographs on which AVIF reaches the level, when below 40.}\label{fig:sdr}
 
 \begin{itemize}
 \item \textbf{Up to quality 85 the result depends on the metric.} Each encoder leads on the metric
-  that guided its development, so neither lead is safe evidence of a visible difference. Only a viewing
-  test can settle this range.
+  that guided its development, so neither lead is safe evidence of a visible difference.
+  Section~\ref{sec:human} finds that on older encoders people rated the codecs about equal in
+  this range, and that both metrics lean towards JPEG XL there.
 \item \textbf{At quality 90} butteraugli favours JPEG XL by 24\% fewer bits and ssimulacra2 shows
   a tie. We treat this level as unresolved too.
-\item \textbf{At quality 95 and 98 both metrics favour JPEG XL.}
+\item \textbf{At quality 95 and 98 both metrics favour JPEG XL}, but the ssimulacra2 margin at
+  95 is no larger than that metric's lean (Section~\ref{sec:human}).
 \item \textbf{8-bit AVIF runs out of precision.} By butteraugli it cannot reach quality 98 on 31
   of 40 photos, nor quality 95 on 3. JPEG XL reaches every level on every image. 10-bit AVIF
   reaches more and narrows the butteraugli gap to 1.03--1.35\x{} from quality 85 up.
@@ -678,6 +682,100 @@ built for photographs. For text the relevant criterion is legibility, which we d
 \item \textbf{Why 8-bit AVIF is the SDR baseline.} It is what websites serve
   (Section~\ref{sec:web}) and what the sources contain. 10-bit AVIF of 8-bit sources is the better
   choice at the top levels, as noted above, and costs nothing in profile support at 4:2:0.
+\end{itemize}
+
+\section{The metrics against human ratings}\label{sec:human}
+
+We ran no viewing test, but two public datasets contain human ratings of JPEG XL and AVIF images:
+CID22 for 8-bit SDR~\cite{sneyers2023cid22,cid22-dataset} and AIC-HDR2025 for HDR
+PQ~\cite{jenadeleh2025hdr}. Both used older encoder versions than ours, so they cannot answer
+which encoder is better today. They can answer a narrower question that our results depend on:
+when a metric says two images from the two codecs are equally good, do people agree?
+
+\subsection{Method}
+
+For a human-rated quality target, the ratings give the bits each codec needs, and so a bit ratio
+$R_h$ of AVIF to JPEG XL. The metric gives its own ratio $R_m$: the AVIF bits needed to reach the
+metric score that the JPEG XL image has at that target. If $R_m/R_h$ is above 1, the metric makes
+AVIF look worse than people find it, and our metric-matched ratios overstate JPEG XL's advantage;
+below 1, they understate it. Curves are interpolated as in Section~\ref{sec:hdr}, per source
+image.
+
+\begin{itemize}
+\item \textbf{CID22 validation set.} 49 source images of $512\times512$ pixels, 8-bit, with
+  4{,}292 compressed versions and mean opinion scores. We ran both metrics ourselves, at 203 nits.
+  JPEG XL is libjxl at effort 7; AVIF is libaom at speed 7 and at speed 1. ssimulacra2 was fitted
+  to the CID22 training set, which shares no source image with the validation set but shares its
+  encoders and protocol.
+\item \textbf{AIC-HDR2025.} Five HDR PQ source images of $840\times944$ pixels, each at five bit
+  rates per codec, rated in just-noticeable differences at a display peak of 1000 nits. We used
+  the study's published metric scores and fitted rate curves. JPEG XL is libjxl 0.11.1; AVIF is
+  libavif 1.1.1 with libaom 3.11.0, which predates the \cmd{tune=iq} mode that our AVIF encodes
+  use. AVIF is 10-bit with the same colour signalling as ours.
+\end{itemize}
+
+\subsection{Results}
+
+\begin{table}[ht]
+\centering\small
+\caption{The metric's bit ratio divided by the human one, $R_m/R_h$, as a geometric mean over
+source images with 95\% bootstrap interval where there are enough images. Above 1, the metric
+makes AVIF look worse than people find it.}\label{tab:human}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & Source images & butteraugli 3-norm & ssimulacra2 \\
+\midrule
+SDR, CID22, AVIF at speed 7 & 44 and 49 & 1.22 [1.18--1.27] & 1.12 [1.10--1.15] \\
+SDR, CID22, AVIF at speed 1 & 43 and 49 & 1.19 [1.15--1.25] & 1.10 [1.07--1.13] \\
+HDR, AIC-HDR2025 & 5 & 0.69 (0.51--0.90) & 0.78 (0.61--0.94) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:human} gives the result; for HDR the parentheses hold the range over sources and
+targets, not an interval.
+
+\begin{itemize}
+\item \textbf{On SDR both metrics lean towards JPEG XL.} People rated the two codecs as nearly
+  equal in bits on CID22: AVIF at speed 7 needed 1.00--1.05\x{} JPEG XL's bits at opinion scores
+  55 to 80, and 0.94\x{} at 85. At the same targets butteraugli asks AVIF for about 22\% more bits
+  than people do, and ssimulacra2 for about 12\% more. The lean is the same at every target from
+  55 to 85, and it is larger for butteraugli.
+\item \textbf{On HDR both metrics lean the other way.} People found that AVIF needed about
+  1.5\x{} JPEG XL's bits at 1 to 2.5 just-noticeable differences (1.14 to 2.56\x{} per image). The
+  metrics ask for less: butteraugli 0.69 and ssimulacra2 0.78 of the human ratio. Two metrics
+  unrelated to JPEG XL, HDR-VDP-2 and ColorVideoVDP, give 0.67 and 0.65, so this lean is not
+  peculiar to metrics built on XYB.
+\item \textbf{Rank agreement.} On the CID22 validation set, Spearman correlation with opinion
+  scores is 0.89 for ssimulacra2 and 0.79 for butteraugli 3-norm. Among JPEG XL and AVIF images
+  rated 70 or higher it falls to 0.74 and 0.62: in the high-quality range that this paper
+  studies, both metrics follow people less closely. On the 50 HDR images it is 0.89 and 0.87.
+\item \textbf{Our top levels are near the limit of what people rated as different.} CID22's
+  undistorted originals received scores of 84 to 92 (median 88.5). Images whose ssimulacra2 lies
+  within one point of our SDR levels 85, 90, 95 and 98 have median scores of 85.7, 86.4, 87.2 and
+  89.4. On that scale our levels from 90 upward are within about two points of the originals. The
+  HDR dataset stops just below our lowest level: its best images score ssimulacra2 80.4, against
+  80.8 for our quality 85.
+\end{itemize}
+
+\subsection{What this changes}
+
+The checks cut both ways, and neither transfers cleanly to our encodes: the encoders are older,
+the images are small, and the HDR set has five sources and no \cmd{tune=iq}. With that caution:
+
+\begin{itemize}
+\item \textbf{SDR.} A JPEG XL advantage on 8-bit photographs smaller than about 12\% by
+  ssimulacra2, or 22\% by butteraugli, is within the lean that these metrics showed against
+  people. That covers every SDR result in Figure~\ref{fig:sdr} up to quality 85 on both metrics,
+  and the ssimulacra2 results at quality 90 and 95 (1.02\x{} and 1.14\x). Only the quality 98
+  results and the butteraugli results from quality 90 upward exceed it. Where the metrics disagreed, the
+  disagreement is consistent with butteraugli leaning further than ssimulacra2, and the human data
+  side with a tie or a small AVIF advantage.
+\item \textbf{HDR.} If the lean seen on the five HDR images held for our encodes, our HDR ratios
+  would understate JPEG XL's advantage. We do not apply any correction.
+\item \textbf{Top levels.} The differences we report at quality 95 and 98 are between images
+  that people rated close to the originals. They matter for archives and for later editing more
+  than for viewing.
 \end{itemize}
 
 \section{Encoding and decoding speed}
@@ -896,10 +994,11 @@ to JPEG XL at default speeds; above 1\x, JPEG XL is smaller.}\label{tab:recommen
 Level & HDR photographs, 10 bits and above & 8-bit SDR photographs & Recommendation \\
 \midrule
 85 & Equivalent: AVIF 1.03\x{} [0.97--1.10] & Metrics disagree: 0.97\x{} (ssimulacra2), 1.17\x{}
-  (butteraugli) & Either. Choose by content, support and the properties in Section~\ref{sec:ops}. \\
+  (butteraugli); human ratings suggest a tie & Either. Choose by content, support and the properties in Section~\ref{sec:ops}. \\
 90 & JPEG XL by about 8\% (not significant after correction) & Metrics disagree: 1.02\x{}
   (ssimulacra2), 1.32\x{} (butteraugli) & HDR: JPEG XL, by a modest margin. SDR: open. \\
-95 & JPEG XL by 24--27\% & JPEG XL by 14--75\% & JPEG XL. \\
+95 & JPEG XL by 24--27\% & 1.14\x{} (ssimulacra2, within its lean), 1.75\x{} (butteraugli) &
+  HDR: JPEG XL. SDR: probably JPEG XL. \\
 98 & JPEG XL by 45--64\% & JPEG XL by 38\% or more; 8-bit AVIF often cannot reach the level &
   JPEG XL. \\
 \bottomrule
@@ -937,23 +1036,26 @@ them by what they concern.
 
 \subsection*{The quality judgement}
 \begin{itemize}
-\item \textbf{No human viewing test.} Every quality judgement here is made by a metric. This is
-  the largest limitation. It matters most where the two metrics disagree, on SDR photographs up to
-  quality 90.
-\item \textbf{Metric validity.} We give no evidence of our own that either metric predicts human
-  judgements on HDR PQ images at these quality levels. A subjective HDR dataset now
-  exists~\cite{jenadeleh2025hdr}; we have not checked the metrics against it. Agreement between the two metrics is not independent confirmation: both build on
+\item \textbf{No viewing test of our own.} Every quality judgement here is made by a metric.
+  This is the largest limitation. Section~\ref{sec:human} checks the metrics against published
+  ratings, but those were made with older encoders, on small images, and for HDR on five sources
+  below our quality range. A viewing test with current encoders is still needed.
+\item \textbf{Metric validity.} Section~\ref{sec:human} shows that both metrics lean towards one codec, in
+  opposite directions for SDR and HDR, and that they follow people less closely at high quality.
+  For HDR we relied on the study's own metric scores and did not recompute them. Agreement between the two metrics is not independent confirmation: both build on
   XYB, butteraugli with a logarithmic nonlinearity and ssimulacra2 with the cube root that JPEG XL
   codes in, and both are distributed with libjxl.
 \item \textbf{Visibility at the top levels.} At quality 95 and 98 both encoders may be
   indistinguishable from the original under normal viewing. If so, the large bit ratios there
   compare images that no one can tell apart, and the practically relevant quantity is the bit rate
-  at which each encoder first becomes visibly different from the original. We did not measure it.
-\item \textbf{HDR luminance.} We have no evidence that either metric was validated at HDR
-  luminance. Judging PQ content at up to 1000 nits with them is an extrapolation.
+  at which each encoder first becomes visibly different from the original. We did not measure it, and the
+  opinion scores in Section~\ref{sec:human} suggest that the concern is real.
+\item \textbf{HDR luminance.} Neither metric was designed for HDR luminance. The only validation
+  on HDR content we know of is that study, on five source images viewed at a peak of 1000 nits.
 \item \textbf{Metric provenance.} Butteraugli and ssimulacra2 both come from the JPEG XL
   ecosystem. libjxl's development was guided by butteraugli, and libavif's default tuning of libaom
-  by ssimulacra2; neither is optimised to maximise its metric. On HDR the metrics agree, which makes a metric artefact less likely there.
+  by ssimulacra2; neither is optimised to maximise its metric. On HDR the metrics agree with each other, and on the one HDR dataset with human ratings they lean
+  towards AVIF, not towards JPEG XL.
 \item \textbf{ssimulacra2 at the top.} On the HDR corpus an invisible 14-bit requantisation
   already scores 93.6 and no setting scores much above 94, so ssimulacra2 separates quality 95
   from 98 poorly. It is also unreliable below about 256 pixels.
@@ -1023,12 +1125,17 @@ and about half more at 98. On SDR photographs 8-bit AVIF runs out of precision a
 also encodes faster on one thread, decodes large images faster, keeps 16-bit sources losslessly
 and shrinks existing JPEG files by a fifth without loss. AVIF appears better for text and graphics, on a small sample. Neither format shows tiling artefacts in 33-megapixel images.
 
-The most useful next step is a viewing test at quality 80--90 on SDR photographs, where the
-metrics disagree. Further work includes other AV1 encoders, generation loss, progressive decoding,
+Published human ratings temper this. On SDR images both metrics lean towards JPEG XL by more
+than the differences we measure up to quality 85, and people rated older versions of the two
+encoders about equal there. On HDR images the metrics lean the other way. The most useful next
+step is a viewing test with current encoders, at quality 80--95 on SDR photographs and on HDR
+images in our quality range. Further work includes other AV1 encoders, generation loss, progressive decoding,
 energy use, and real camera JPEGs.
 
-Until then, one result stands on both metrics, for HDR and for SDR photographs alike: from quality 95 upward,
-JPEG XL's reference encoder needs fewer bits than AVIF's.
+Until then, the result we hold with most confidence is the HDR one from quality 95 upward, where
+both metrics give JPEG XL a clear advantage and the available human ratings point the same way.
+On SDR photographs the advantage exceeds both metrics' lean only at quality 98, and there the images are close to
+indistinguishable from their originals.
 
 \section*{Reproducibility}
 

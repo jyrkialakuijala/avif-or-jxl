@@ -16,7 +16,8 @@ data. Each needs new measurements or a decision by the author.
       About 12 images, 20 to 30 observers, paired comparison against a hidden reference or the
       flicker test, fixed viewing distance, calibrated display, results in just-noticeable
       differences. Then check which metric predicted the outcome.
-- [ ] **Check the metrics against published subjective data**: CID22 for SDR and the AIC-HDR2025
+- [x] **Check the metrics against published subjective data** (done: Section "The metrics
+      against human ratings", `scripts/analyze_cid22.py`, `scripts/analyze_aic_hdr.py`). Original item:: CID22 for SDR and the AIC-HDR2025
       dataset for HDR (both in `references.bib`). Cheaper than a viewing test of our own.
 - [ ] **Bit rate at the visibility threshold.** The bits each encoder needs to stay within one
       just-noticeable difference of the original. Needs the viewing test or validated metrics.
@@ -83,3 +84,17 @@ data. Each needs new measurements or a decision by the author.
       control fully in the method, and check whether dithering changes the result.
 - [ ] **A source for the link between load time and user behaviour**, if the paper is to argue
       from it.
+
+## From the check against human ratings
+
+- [ ] **Recompute the AIC-HDR2025 metric scores** with our tools and settings (needs the 600 MB
+      image archive); the paper uses the study's own scores.
+- [ ] **Find out why the metrics lean in opposite directions** on SDR (towards JPEG XL) and HDR
+      (towards AVIF). Candidates: the encoders' different artefacts, image size, viewing protocol,
+      the luminance range.
+- [ ] **Encoder versions in CID22**: find the libjxl and libaom versions from its paper, and say
+      how far the lean could change with `tune=iq`.
+- [ ] **Per-codec calibration**: test whether a codec-specific offset to each metric, fitted on
+      CID22, changes the SDR conclusions, and whether that is defensible across encoder versions.
+- [ ] **CID22 training set scores** are not public; ask whether they can be used, for a larger
+      sample at high quality.
